@@ -6,11 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
@@ -32,41 +34,24 @@ import tv.own.owntv.R
 import tv.own.owntv.ui.format.rememberBestDateFormatter
 import tv.own.owntv.ui.format.rememberSystemTimeFormatter
 
-/**
- * The player's clock, centred at the top of the HUD.
- *
- * Sits in the middle rather than a corner because that band is empty in every mode — so the guide card
- * on the right keeps exactly the position it has always had, and on movies and episodes nothing moves
- * at all. A corner clock would have pushed the guide down on live channels for no gain.
- *
- * One panel, one or two columns. Normally it holds only **Current time**. When [watchingMs] is non-null
- * an archive is on screen, and **Programme time** joins it on the left: the recording's own date and
- * time, advancing as it plays. Both are needed at once — a lone real clock reads 10:00 over a picture
- * from yesterday afternoon, which is worse than showing no clock at all.
- *
- * Both columns are labelled, including when only one is present. The label is what stops a lone
- * "13:00" from being read as a broken device clock, and it costs one small line.
- */
 @Composable
 internal fun PlayerClock(watchingMs: Long?, modifier: Modifier = Modifier) {
     val formatTime = rememberSystemTimeFormatter()
     val formatDate = rememberBestDateFormatter("EEEdMMM")
-    // Minute precision is all that is displayed, so a 10 s tick keeps it honest without waking the
-    // frame loop pointlessly. The HUD is only on screen in bursts anyway.
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(10_000); nowMs = System.currentTimeMillis() } }
 
     Row(
         modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(50))
             .background(hudShade(0.38f))
-            .border(1.dp, hudInk.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .border(1.dp, hudInk.copy(alpha = 0.10f), RoundedCornerShape(50))
+            .padding(horizontal = 18.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (watchingMs != null) {
-            ClockColumn(
+            ClockRow(
                 label = stringResource(R.string.content_clock_programme),
                 time = formatTime(watchingMs),
                 date = formatDate(watchingMs),
@@ -74,22 +59,21 @@ internal fun PlayerClock(watchingMs: Long?, modifier: Modifier = Modifier) {
                 timeColor = tv.own.owntv.ui.theme.stageAccent.accent,
                 dateColor = tv.own.owntv.ui.theme.stageAccent.accent.copy(alpha = 0.7f),
             )
-            // Hairline between the two, exactly like the guide card's own divider.
-            Box(Modifier.height(38.dp).width(1.dp).background(hudInk.copy(alpha = 0.18f)))
+            Box(Modifier.height(18.dp).width(1.dp).background(hudInk.copy(alpha = 0.18f)))
         }
-        ClockColumn(
+        ClockRow(
             label = stringResource(R.string.content_clock_current),
             time = formatTime(nowMs),
             date = formatDate(nowMs),
             labelColor = hudInk.copy(alpha = 0.45f),
             timeColor = hudInk,
-            dateColor = hudInk.copy(alpha = 0.45f),
+            dateColor = hudInk.copy(alpha = 0.55f),
         )
     }
 }
 
 @Composable
-private fun ClockColumn(
+private fun ClockRow(
     label: String,
     time: String,
     date: String,
@@ -97,23 +81,37 @@ private fun ClockColumn(
     timeColor: Color,
     dateColor: Color,
 ) {
-    Column(horizontalAlignment = Alignment.Start) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(
             label.uppercase(),
-            style = tv.own.owntv.ui.theme.stageText(20, 500).copy(letterSpacing = 1.2.sp),
+            style = tv.own.owntv.ui.theme.stageText(18, 500).copy(letterSpacing = 1.0.sp),
             color = labelColor,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             time,
-            style = tv.own.owntv.ui.theme.stageText(43, 400),
+            style = tv.own.owntv.ui.theme.stageText(26, 600),
             color = timeColor,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+        Box(
+            Modifier
+                .size(3.dp)
+                .clip(CircleShape)
+                .background(dateColor.copy(alpha = 0.6f))
         )
         Text(
             date.uppercase(),
-            style = tv.own.owntv.ui.theme.stageText(20, 500).copy(letterSpacing = 0.8.sp),
+            style = tv.own.owntv.ui.theme.stageText(18, 500).copy(letterSpacing = 0.8.sp),
             color = dateColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
