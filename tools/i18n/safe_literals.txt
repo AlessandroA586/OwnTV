@@ -106,6 +106,32 @@
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	true
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"key":"${escapeJson(item.key)}","title":"${escapeJson(item.title)}","hidden":${item.hidden}}
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"ok":true}
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	/api/toggle
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	/api/rename
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	/api/categories
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	&
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	=
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\\
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\\\\
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\"
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\\"
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\n
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\\n
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\r
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	&amp;
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	<
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	&lt;
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	>
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	&gt;
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	"
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	&quot;
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	HTTP/1.1 200 OK\r\n
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content-Type: application/json; charset=utf-8\r\n
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content-Length: ${bytes.size}\r\n
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Connection: close\r\n\r\n
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content-Type: text/html; charset=utf-8\r\n
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	<!doctype html>\n        <html lang="es">\n        <head>\n          <meta charset="utf-8" />\n          <meta name="viewport" content="width=device-width,initial-scale=1" />\n          <style>\n            body{font-family:system-ui,sans-serif;background:#111418;color:#f1f5f9;margin:0;padding:16px}\n            .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#1b2028;padding:12px;border-radius:10px;margin-bottom:10px}\n            .name{flex:1 1 180px;font-weight:600}\n            .hidden{opacity:.55}\n            input{background:#0f1318;color:#fff;border:1px solid #334155;border-radius:6px;padding:6px 8px}\n            button{border:0;border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:600}\n            .btn-hide{background:#ef4444;color:#fff}\n            .btn-show{background:#10b981;color:#fff}\n            .btn-save{background:#3b82f6;color:#fff}\n          </style>\n        </head>\n        <body>\n          <div id="list"></div>\n          <script>\n            async function loadCats(){\n              const res = await fetch('/api/categories');\n              const data = await res.json();\n              const root = document.getElementById('list');\n              root.innerHTML = '';\n              for (const c of data) {\n                const div = document.createElement('div');\n                div.className = 'row' + (c.hidden ? ' hidden' : '');\n                const label = document.createElement('div');\n                label.className = 'name';\n                label.textContent = c.title;\n                const inp = document.createElement('input');\n                inp.value = c.title;\n                const saveBtn = document.createElement('button');\n                saveBtn.className = 'btn-save';\n                saveBtn.textContent = 'OK';\n                saveBtn.onclick = async () => {\n                  await fetch('/api/rename?key=' + encodeURIComponent(c.key) + '&name=' + encodeURIComponent(inp.value), {method:'POST'});\n                  loadCats();\n                };\n                const visBtn = document.createElement('button');\n                visBtn.className = c.hidden ? 'btn-show' : 'btn-hide';\n                visBtn.textContent = c.hidden ? 'OFF' : 'ON';\n                visBtn.onclick = async () => {\n                  await fetch('/api/toggle?key=' + encodeURIComponent(c.key) + '&hidden=' + (!c.hidden), {method:'POST'});\n                  loadCats();\n                };\n                div.append(label, inp, saveBtn, visBtn);\n                root.append(div);\n              }\n            }\n            loadCats();\n          </script>\n        </body>\n        </html>
 1	empty	app/src/main/java/tv/own/owntv/features/customize/CustomizeViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/downloads/DownloadsScreen.kt	\0
 1	file-path	app/src/main/java/tv/own/owntv/features/downloads/DownloadsScreen.kt	/
@@ -798,7 +824,7 @@
 2	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	vp_hdr
 3	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	vp_live_latency
 2	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	vp_live_preview
-3	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	vp_logging
+3	technical	app/src/main/java/tv/own/owntv/features/settings/SettingsScreen.kt	vp_logging
 3	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	vp_mini
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	vp_multiview_tiles
 3	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	vp_preroll
