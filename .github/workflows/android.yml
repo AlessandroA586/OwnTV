@@ -166,9 +166,14 @@ jobs:
         id: ver
         run: |
           if [ "$IS_TAG" = "true" ]; then
-            NAME="${GITHUB_REF_NAME#v}"                 # tag v1.2.0 -> 1.2.0
-            IFS='.' read -r MA MI PA <<< "$NAME"
-            CODE=$(( ${MA:-0} * 10000 + ${MI:-0} * 100 + ${PA:-0} ))   # 1.2.0 -> 10200
+            NAME="${GITHUB_REF_NAME#v}"                 # tag v1.2.0-beta.1 -> 1.2.0-beta.1
+            VERSION="${NAME%%-*}"                       # prerelease tags use the final version's code
+            IFS='.' read -r MA MI PA EXTRA <<< "$VERSION"
+            if [[ ! "$MA" =~ ^[0-9]+$ || ! "$MI" =~ ^[0-9]+$ || ! "$PA" =~ ^[0-9]+$ || -n "$EXTRA" ]]; then
+              echo "::error::Release tag must begin with a numeric major.minor.patch version: $GITHUB_REF_NAME"
+              exit 1
+            fi
+            CODE=$(( 10#$MA * 10000 + 10#$MI * 100 + 10#$PA ))  # 1.2.0 -> 10200
             [ "$CODE" -gt 0 ] || CODE=1
           else
             # Dev (non-tag) builds mirror the local-build fallback in app/build.gradle.kts:

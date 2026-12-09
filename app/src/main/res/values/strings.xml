@@ -6,4 +6,14 @@
     <string name="customize_phone_server_save">OK</string>
     <string name="customize_phone_server_off">OFF</string>
     <string name="customize_phone_server_on">ON</string>
+    <string name="customize_phone_server_auth_title">Enter the PIN</string>
+    <string name="customize_phone_server_auth_description">Enter the 6-digit PIN shown on your TV to continue.</string>
+    <string name="customize_phone_server_continue">Continue</string>
+    <string name="customize_phone_server_invalid_pin">That PIN is incorrect. Try again.</string>
+    <string name="customize_phone_server_locked">Too many attempts. Wait 30 seconds and try again.</string>
+    <string name="customize_phone_server_editor_title">Edit categories</string>
+    <string name="customize_phone_server_editor_description">Change the names and visibility of your lists.</string>
+    <string name="customize_phone_server_update_failed">The change could not be saved. Try again.</string>
+    <string name="customize_phone_server_saved">Changes saved.</string>
+    <string name="customize_phone_server_tv_description">Scan the QR code with another device on the same Wi-Fi network to edit your categories.</string>
 </resources>

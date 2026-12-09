@@ -7,6 +7,14 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.2.5-beta.2
+
+### ✨ New features
+- **🔐 Edición remota de categorías protegida con PIN**
+
+### 🐛 Fixes
+- **📱 Cambios de visibilidad de listas aplicados al primer toque**
+
 ## v5.2.4
 - Cápsula del reloj del reproductor en formato horizontal de una sola línea.
 

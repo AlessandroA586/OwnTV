@@ -340,10 +340,10 @@ fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             PhoneCategoryDialog(
                 rows = rows,
                 onToggleHidden = { key, hidden ->
-                    rows.firstOrNull { it.key == key }?.let { vm.setCategoryHidden(it, hidden) }
+                    rows.firstOrNull { it.key == key }?.let { vm.setCategoryHiddenFromPhone(it, hidden) }
                 },
                 onRename = { key, newName ->
-                    rows.firstOrNull { it.key == key }?.let { vm.renameCategory(it, newName) }
+                    rows.firstOrNull { it.key == key }?.let { vm.renameCategoryFromPhone(it, newName) }
                 },
                 onDismiss = { showPhoneEditor = false },
             )
@@ -557,8 +557,8 @@ fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun PhoneCategoryDialog(
     rows: List<CustomizeCatRow>,
-    onToggleHidden: (key: String, hidden: Boolean) -> Unit,
-    onRename: (key: String, newName: String?) -> Unit,
+    onToggleHidden: suspend (key: String, hidden: Boolean) -> Unit,
+    onRename: suspend (key: String, newName: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -567,13 +567,36 @@ private fun PhoneCategoryDialog(
     val saveLabel = stringResource(R.string.customize_phone_server_save)
     val offLabel = stringResource(R.string.customize_phone_server_off)
     val onLabel = stringResource(R.string.customize_phone_server_on)
+    val authTitle = stringResource(R.string.customize_phone_server_auth_title)
+    val authDescription = stringResource(R.string.customize_phone_server_auth_description)
+    val continueLabel = stringResource(R.string.customize_phone_server_continue)
+    val invalidPinLabel = stringResource(R.string.customize_phone_server_invalid_pin)
+    val lockedLabel = stringResource(R.string.customize_phone_server_locked)
+    val editorTitle = stringResource(R.string.customize_phone_server_editor_title)
+    val editorDescription = stringResource(R.string.customize_phone_server_editor_description)
+    val updateFailedLabel = stringResource(R.string.customize_phone_server_update_failed)
+    val savedLabel = stringResource(R.string.customize_phone_server_saved)
+    val phoneDescription = stringResource(R.string.customize_phone_server_tv_description)
 
-    val server = remember(scope, saveLabel, offLabel, onLabel) {
+    val server = remember(
+        scope, saveLabel, offLabel, onLabel, authTitle, authDescription, continueLabel,
+        invalidPinLabel, lockedLabel, editorTitle, editorDescription, updateFailedLabel,
+        savedLabel,
+    ) {
         PhoneCategoryServer(
             scope = scope,
             saveLabel = saveLabel,
             offLabel = offLabel,
             onLabel = onLabel,
+            authTitle = authTitle,
+            authDescription = authDescription,
+            continueLabel = continueLabel,
+            invalidPinLabel = invalidPinLabel,
+            lockedLabel = lockedLabel,
+            editorTitle = editorTitle,
+            editorDescription = editorDescription,
+            updateFailedLabel = updateFailedLabel,
+            savedLabel = savedLabel,
             getCategories = {
                 latestRows.value.map { r ->
                     PhoneCategoryDto(key = r.key, title = r.displayName, hidden = r.hidden)
@@ -597,8 +620,8 @@ private fun PhoneCategoryDialog(
     tv.own.owntv.ui.stage.StagePopup(
         onDismiss = { server.stop(); onDismiss() },
         title = stringResource(R.string.setup_from_phone),
-        body = targetUrl.ifBlank { stringResource(R.string.settings_remote_nothing_yet) },
-        width = 760.mpx,
+        body = phoneDescription,
+        width = 820.mpx,
         buttons = {
             tv.own.owntv.ui.stage.StagePopupButton(
                 stringResource(R.string.common_back),
@@ -608,16 +631,16 @@ private fun PhoneCategoryDialog(
     ) {
         if (qrBitmap != null) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(20.mpx),
+                horizontalArrangement = Arrangement.spacedBy(24.mpx),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 8.mpx),
             ) {
                 Box(
                     Modifier
-                        .size(160.mpx)
-                        .clip(RoundedCornerShape(14.mpx))
+                        .size(200.mpx)
+                        .clip(RoundedCornerShape(18.mpx))
                         .background(Color.White)
-                        .padding(10.mpx),
+                        .padding(12.mpx),
                 ) {
                     Image(
                         bitmap = qrBitmap.asImageBitmap(),
@@ -625,11 +648,37 @@ private fun PhoneCategoryDialog(
                         contentScale = ContentScale.Fit,
                     )
                 }
-                Text(
-                    text = urls.joinToString("\n"),
-                    style = tv.own.owntv.ui.theme.stageText(18, 700),
-                    color = tv.own.owntv.ui.theme.StageColors.Text,
-                )
+                Column {
+                    Text(
+                        stringResource(R.string.settings_remote_or_open),
+                        style = tv.own.owntv.ui.theme.stageText(17, 500),
+                        color = tv.own.owntv.ui.theme.StageColors.Body,
+                    )
+                    urls.forEach { url ->
+                        Text(
+                            url,
+                            style = tv.own.owntv.ui.theme.stageText(21, 800),
+                            color = tv.own.owntv.ui.theme.StageColors.Text,
+                            modifier = Modifier.padding(top = 4.mpx),
+                        )
+                    }
+                    Row(
+                        Modifier.padding(top = 6.mpx),
+                        horizontalArrangement = Arrangement.spacedBy(8.mpx),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.local_sync_pin_label),
+                            style = tv.own.owntv.ui.theme.stageText(17, 500),
+                            color = tv.own.owntv.ui.theme.StageColors.Body,
+                        )
+                        Text(
+                            server.pin,
+                            style = tv.own.owntv.ui.theme.stageText(30, 800, 0.4.em),
+                            color = tv.own.owntv.ui.theme.stageAccent.accent,
+                        )
+                    }
+                }
             }
         }
     }

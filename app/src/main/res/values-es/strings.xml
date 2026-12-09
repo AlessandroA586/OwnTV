@@ -3,4 +3,17 @@
     <string name="content_search_channels">Buscar canales…</string>
     <string name="content_search_movies">Buscar películas…</string>
     <string name="content_search_series">Buscar series…</string>
+    <string name="customize_phone_server_save">Guardar</string>
+    <string name="customize_phone_server_off">APAGADO</string>
+    <string name="customize_phone_server_on">ENCENDIDO</string>
+    <string name="customize_phone_server_auth_title">Ingresa el PIN</string>
+    <string name="customize_phone_server_auth_description">Escribe el PIN de 6 dígitos que aparece en tu TV para continuar.</string>
+    <string name="customize_phone_server_continue">Continuar</string>
+    <string name="customize_phone_server_invalid_pin">El PIN es incorrecto. Inténtalo de nuevo.</string>
+    <string name="customize_phone_server_locked">Demasiados intentos. Espera 30 segundos y vuelve a intentarlo.</string>
+    <string name="customize_phone_server_editor_title">Editar categorías</string>
+    <string name="customize_phone_server_editor_description">Cambia los nombres y la visibilidad de tus listas.</string>
+    <string name="customize_phone_server_update_failed">No se pudo guardar el cambio. Inténtalo de nuevo.</string>
+    <string name="customize_phone_server_saved">Cambios guardados.</string>
+    <string name="customize_phone_server_tv_description">Escanea el código QR con otro dispositivo conectado a la misma red Wi-Fi para editar tus categorías.</string>
 </resources>

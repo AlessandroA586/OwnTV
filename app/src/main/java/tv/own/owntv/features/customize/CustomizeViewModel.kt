@@ -341,11 +341,19 @@ class CustomizeViewModel(
         }
     }
 
+    suspend fun setCategoryHiddenFromPhone(row: CustomizeCatRow, hidden: Boolean) {
+        customize.setCategoryHidden(ctx.value.profileId, _section.value, row.key, hidden)
+    }
+
     /** Blank name restores the provider's original. */
     fun renameCategory(row: CustomizeCatRow, name: String?) {
         viewModelScope.launch {
             customize.renameCategory(ctx.value.profileId, _section.value, row.key, name)
         }
+    }
+
+    suspend fun renameCategoryFromPhone(row: CustomizeCatRow, name: String?) {
+        customize.renameCategory(ctx.value.profileId, _section.value, row.key, name)
     }
 
     /** Moves a category one step up/down and persists the full resulting order. */

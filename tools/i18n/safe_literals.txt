@@ -61,7 +61,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/customize/CustomizeMoreMenu.kt	PIN_CHANGE
 1	technical	app/src/main/java/tv/own/owntv/features/customize/CustomizeMoreMenu.kt	PIN_REMOVE
 1	technical	app/src/main/java/tv/own/owntv/features/customize/CustomizeMoreMenu.kt	PIN_SET
-6	empty	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	\0
+5	empty	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	ALPHA
 1	technical	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	BULK
 1	technical	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	BULK_CLEANUP
@@ -77,7 +77,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	hid:${entry.key}
 1	technical	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	▶
 1	empty	app/src/main/java/tv/own/owntv/features/customize/CustomizeViewModel.kt	\0
-5	empty	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\0
+8	empty	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\0
 2	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	"
 2	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	&
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	&amp;
@@ -85,33 +85,79 @@
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	&lt;
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	&quot;
 1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	,
+2	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	-
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	/
+1	uri	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	/api/
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	/api/categories
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	/api/rename
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	/api/toggle
+1	uri	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	/api/unlock
+1	url	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	127.0.0.1
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	<
-1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	<!doctype html> <html lang="es"> <head> <meta charset="utf-8" /> <meta name="viewport" content="width=device-width,initial-scale=1" /> <style> body{font-family:system-ui,sans-serif;background:#111418;color:#f1f5f9;margin:0;padding:16px} .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#1b2028;padding:12px;border-radius:10px;margin-bottom:10px} .name{flex:1 1 180px;font-weight:600} .hidden{opacity:.55} input{background:#0f1318;color:#fff;border:1px solid #334155;border-radius:6px;padding:6px 8px} button{border:0;border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:600} .btn-hide{background:#ef4444;color:#fff} .btn-show{background:#10b981;color:#fff} .btn-save{background:#3b82f6;color:#fff} </style> </head> <body data-save-label="${escapeHtml(saveLabel)}" data-off-label="${escapeHtml(offLabel)}" data-on-label="${escapeHtml(onLabel)}"> <div id="list"></div> <script> async function loadCats(){ const labels = document.body.dataset; const res = await fetch('/api/categories'); const data = await res.json(); const root = document.getElementById('list'); root.innerHTML = ''; for (const c of data) { const div = document.createElement('div'); div.className = 'row' + (c.hidden ? ' hidden' : ''); const label = document.createElement('div'); label.className = 'name'; label.textContent = c.title; const inp = document.createElement('input'); inp.value = c.title; const saveBtn = document.createElement('button'); saveBtn.className = 'btn-save'; saveBtn.textContent = labels.saveLabel; saveBtn.onclick = async () => { await fetch('/api/rename?key=' + encodeURIComponent(c.key) + '&name=' + encodeURIComponent(inp.value), {method:'POST'}); loadCats(); }; const visBtn = document.createElement('button'); visBtn.className = c.hidden ? 'btn-show' : 'btn-hide'; visBtn.textContent = c.hidden ? labels.offLabel : labels.onLabel; visBtn.onclick = async () => { await fetch('/api/toggle?key=' + encodeURIComponent(c.key) + '&hidden=' + (!c.hidden), {method:'POST'}); loadCats(); }; div.append(label, inp, saveBtn, visBtn); root.append(div); } } loadCats(); </script> </body> </html>
+1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	<!doctype html> <html lang="es"> <head> <meta charset="utf-8" /> <meta name="viewport" content="width=device-width,initial-scale=1" /> <meta name="theme-color" content="#06110c" /> <title>OwnTV</title> <style> :root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#06110c;color:#eef4f0} *{box-sizing:border-box} body{min-height:100vh;margin:0;padding:32px 20px 56px;background:radial-gradient(ellipse at 50% -20%,#12351f 0,#07160e 42%,#030a07 82%);color:#eef4f0} .shell{width:min(100%,1000px);margin:0 auto} .brand{display:flex;align-items:center;gap:14px;margin:0 0 30px} .brand-mark{display:grid;width:48px;height:48px;place-items:center;border-radius:14px;background:#4dd7c6} .brand-mark:after{content:"";width:0;height:0;margin-left:4px;border-top:9px solid transparent;border-bottom:9px solid transparent;border-left:13px solid #07332d} .brand-name{font-family:Georgia,"Times New Roman",serif;font-size:28px;font-weight:700;letter-spacing:-.4px} .card{padding:34px 32px 30px;border:1px solid #35413b;border-radius:26px;background:#1b2422;box-shadow:0 24px 70px #0005} h1{margin:0 0 12px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(28px,5vw,36px);line-height:1.15;letter-spacing:-.5px} .description{margin:0 0 24px;color:#c0cbc5;font-size:18px;line-height:1.5} .pin-input{display:block;width:100%;height:100px;margin:0 0 22px;border:2px solid #79e51b;border-radius:19px;outline:none;background:#0a120e;color:#eef4f0;text-align:center;font-size:30px;font-weight:700;letter-spacing:.55em;box-shadow:0 0 0 4px #79e51b22} .pin-input:focus{box-shadow:0 0 0 5px #79e51b35} .primary-button{width:100%;min-height:68px;border:0;border-radius:17px;background:#88ed20;color:#162111;font-size:19px;font-weight:800;cursor:pointer} .primary-button:hover{background:#9af23e} .primary-button:disabled{opacity:.55;cursor:wait} .message{min-height:24px;margin:12px 0 0;color:#ffb6a9;font-size:15px} .message.success{color:#8ce5b5} .list{display:grid;gap:12px} .row{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #303d37;border-radius:16px;background:#111a16} .row.hidden{opacity:.68} .name-input{min-width:0;flex:1;padding:12px;border:1px solid #3c4a43;border-radius:11px;background:#0a120e;color:#eef4f0;font:inherit} .action-button{min-width:72px;min-height:44px;padding:0 14px;border:0;border-radius:12px;font:inherit;font-weight:800;cursor:pointer} .btn-hide{background:#e4f6df;color:#16351d} .btn-show{background:#333f38;color:#eef4f0} .action-button:disabled{opacity:.55;cursor:wait} @media(max-width:600px){body{padding:22px 14px 40px}.brand{margin-bottom:20px}.card{padding:25px 20px 22px;border-radius:21px}.description{font-size:16px}.row{flex-wrap:wrap}.name-input{flex-basis:100%}.pin-input{height:82px}} </style> </head> <body data-save-label="${escapeHtml(saveLabel)}" data-off-label="${escapeHtml(offLabel)}" data-on-label="${escapeHtml(onLabel)}" data-auth-title="${escapeHtml(authTitle)}" data-auth-description="${escapeHtml(authDescription)}" data-continue-label="${escapeHtml(continueLabel)}" data-invalid-pin="${escapeHtml(invalidPinLabel)}" data-locked-label="${escapeHtml(lockedLabel)}" data-editor-title="${escapeHtml(editorTitle)}" data-editor-description="${escapeHtml(editorDescription)}" data-update-failed="${escapeHtml(updateFailedLabel)}" data-saved-label="${escapeHtml(savedLabel)}"> <div class="shell"> <header class="brand"> <span class="brand-mark" aria-hidden="true"></span> <span class="brand-name">OwnTV</span> </header> <main> <section id="login" class="card"> <h1 id="auth-title"></h1> <p id="auth-description" class="description"></p> <form id="auth-form"> <input id="pin-input" class="pin-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="" required autofocus /> <button id="continue-button" class="primary-button" type="submit"></button> </form> <p id="auth-message" class="message" aria-live="polite"></p> </section> <section id="editor" class="card" hidden> <h1 id="editor-title"></h1> <p id="editor-description" class="description"></p> <p id="editor-message" class="message" aria-live="polite"></p> <div id="list" class="list"></div> </section> </main> </div> <script> const labels = document.body.dataset; const login = document.getElementById('login'); const editor = document.getElementById('editor'); const authForm = document.getElementById('auth-form'); const pinInput = document.getElementById('pin-input'); const authMessage = document.getElementById('auth-message'); const editorMessage = document.getElementById('editor-message'); const root = document.getElementById('list'); let token = sessionStorage.getItem('owntv-category-session'); document.getElementById('auth-title').textContent = labels.authTitle; document.getElementById('auth-description').textContent = labels.authDescription; document.getElementById('continue-button').textContent = labels.continueLabel; pinInput.setAttribute('aria-label', labels.authTitle); document.getElementById('editor-title').textContent = labels.editorTitle; document.getElementById('editor-description').textContent = labels.editorDescription; pinInput.addEventListener('input', () => { pinInput.value = pinInput.value.replace(/\\D/g, '').slice(0, 6); }); async function post(path, values, withSession) { const headers = {'Content-Type':'application/x-www-form-urlencoded'}; if (withSession) headers.Authorization = 'Bearer ' + token; return fetch(path, {method:'POST', headers, body:new URLSearchParams(values)}); } async function loadCats() { const response = await fetch('/api/categories', {headers:{Authorization:'Bearer ' + token}}); if (response.status === 401) { sessionStorage.removeItem('owntv-category-session'); token = null; editor.hidden = true; login.hidden = false; return; } if (!response.ok) throw new Error('categories'); const categories = await response.json(); root.replaceChildren(); for (const category of categories) { const row = document.createElement('div'); row.className = 'row' + (category.hidden ? ' hidden' : ''); const name = document.createElement('input'); name.className = 'name-input'; name.value = category.title; name.setAttribute('aria-label', category.title); const saveButton = document.createElement('button'); saveButton.className = 'action-button'; saveButton.textContent = labels.saveLabel; saveButton.addEventListener('click', async () => { saveButton.disabled = true; editorMessage.textContent = ''; try { const result = await post('/api/rename', {key:category.key, name:name.value}, true); if (!result.ok) throw new Error('rename'); category.title = name.value.trim() || category.title; editorMessage.textContent = labels.savedLabel; editorMessage.className = 'message success'; } catch (error) { editorMessage.textContent = labels.updateFailed; editorMessage.className = 'message'; } finally { saveButton.disabled = false; } }); const visibilityButton = document.createElement('button'); visibilityButton.className = 'action-button'; const renderVisibility = () => { visibilityButton.classList.toggle('btn-show', category.hidden); visibilityButton.classList.toggle('btn-hide', !category.hidden); visibilityButton.textContent = category.hidden ? labels.offLabel : labels.onLabel; row.classList.toggle('hidden', category.hidden); }; renderVisibility(); visibilityButton.addEventListener('click', async () => { visibilityButton.disabled = true; editorMessage.textContent = ''; const nextHidden = !category.hidden; try { const result = await post('/api/toggle', {key:category.key, hidden:String(nextHidden)}, true); if (!result.ok) throw new Error('toggle'); category.hidden = nextHidden; renderVisibility(); editorMessage.textContent = labels.savedLabel; editorMessage.className = 'message success'; } catch (error) { editorMessage.textContent = labels.updateFailed; editorMessage.className = 'message'; } finally { visibilityButton.disabled = false; } }); row.append(name, saveButton, visibilityButton); root.append(row); } } authForm.addEventListener('submit', async (event) => { event.preventDefault(); const button = document.getElementById('continue-button'); button.disabled = true; authMessage.textContent = ''; try { const response = await post('/api/unlock', {pin:pinInput.value}, false); const result = await response.json(); if (!response.ok) { authMessage.textContent = response.status === 429 ? labels.lockedLabel : labels.invalidPin; pinInput.select(); return; } token = result.token; sessionStorage.setItem('owntv-category-session', token); login.hidden = true; editor.hidden = false; await loadCats(); } catch (error) { authMessage.textContent = labels.updateFailed; } finally { button.disabled = false; } }); if (token) { login.hidden = true; editor.hidden = false; loadCats().catch(() => { editorMessage.textContent = labels.updateFailed; editorMessage.className = 'message'; }); } </script> </body> </html>
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	=
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	>
-2	uri	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	?
-2	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Connection: close
-2	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content-Length: ${bytes.size}
-1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content-Type: application/json; charset=utf-8
-1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content-Type: text/html; charset=utf-8
-2	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	HTTP/1.1 200 OK
-2	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	POST
+1	uri	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	?
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Bad Request
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Bearer
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Cache-Control: no-store
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Connection: close
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content Too Large
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content-Length: ${bytes.size}
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline';
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Content-Type: $contentType
+1	log	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Failed to rename category
+1	log	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Failed to update category visibility
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Forbidden
+2	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	GET
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	HTTP/1.1 $status $statusText
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Internal Server Error
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Not Found
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	OK
+4	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	POST
+1	log	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	PhoneCategoryServer
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Referrer-Policy: no-referrer
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Too Many Requests
 2	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	UTF-8
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	Unauthorized
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	X-Content-Type-Options: nosniff
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	[$itemsJson]
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\\
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\\"
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\\\\
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	\\n
-1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	hidden
+1	mime	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	application/json; charset=utf-8
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	authorization
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	content-length
+1	uri	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	false
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	form-action 'self'; frame-ancestors 'none'
+2	uri	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	hidden
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	host
+1	url	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	http
+1	url	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	http://
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	http://${it.hostAddress}:$port
+1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	invalid_pin
 2	uri	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	key
+1	url	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	localhost
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	name
-1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	true
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	origin
+1	uri	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	pin
+1	protocol	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none';
+1	mime	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	text/html; charset=utf-8
+2	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	too_many_attempts
+2	uri	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	true
+1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"error":"${pinResult.error}"}
+1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"error":"invalid_host"}
+1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"error":"invalid_origin"}
+4	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"error":"invalid_request"}
+3	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"error":"not_found"}
+1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"error":"request_too_large"}
+1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"error":"unauthorized"}
+2	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"error":"update_failed"}
 1	technical	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"key":"${escapeJson(item.key)}","title":"${escapeJson(item.title)}","hidden":${item.hidden}}
-2	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"ok":true}
+1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"ok":true,"hidden":$hidden}
+1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"ok":true}
+1	json	app/src/main/java/tv/own/owntv/features/customize/PhoneCategoryServer.kt	{"token":"$it"}
 1	technical	app/src/main/java/tv/own/owntv/features/downloads/DownloadsScreen.kt	\0
 1	file-path	app/src/main/java/tv/own/owntv/features/downloads/DownloadsScreen.kt	/
 1	technical	app/src/main/java/tv/own/owntv/features/downloads/DownloadsScreen.kt	content://
