@@ -7,6 +7,9 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.2.4
+- Cápsula del reloj del reproductor en formato horizontal de una sola línea.
+
 ## v5.2.3 — 2026-12-08
 
 ### ✨ New features
