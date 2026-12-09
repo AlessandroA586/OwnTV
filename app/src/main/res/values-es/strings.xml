@@ -12,8 +12,26 @@
     <string name="customize_phone_server_invalid_pin">El PIN es incorrecto. Inténtalo de nuevo.</string>
     <string name="customize_phone_server_locked">Demasiados intentos. Espera 30 segundos y vuelve a intentarlo.</string>
     <string name="customize_phone_server_editor_title">Editar categorías</string>
-    <string name="customize_phone_server_editor_description">Cambia los nombres y la visibilidad de tus listas.</string>
+    <string name="customize_phone_server_editor_description">Muestra u oculta, cambia el nombre y ordena las categorías de tus listas.</string>
     <string name="customize_phone_server_update_failed">No se pudo guardar el cambio. Inténtalo de nuevo.</string>
     <string name="customize_phone_server_saved">Cambios guardados.</string>
     <string name="customize_phone_server_tv_description">Escanea el código QR con otro dispositivo conectado a la misma red Wi-Fi para editar tus categorías.</string>
+    <string name="customize_phone_server_show">Mostrar</string>
+    <string name="customize_phone_server_hide">Ocultar</string>
+    <string name="customize_phone_server_show_all">Mostrar todas</string>
+    <string name="customize_phone_server_hide_all">Ocultar todas</string>
+    <string name="customize_phone_server_move_first">Mover al principio</string>
+    <string name="customize_phone_server_move_up">Subir</string>
+    <string name="customize_phone_server_move_down">Bajar</string>
+    <string name="customize_phone_server_move_last">Mover al final</string>
+    <string name="customize_phone_server_move_first_short">Inicio</string>
+    <string name="customize_phone_server_move_up_short">Subir</string>
+    <string name="customize_phone_server_move_down_short">Bajar</string>
+    <string name="customize_phone_server_move_last_short">Final</string>
+    <string name="update_channel">Canal de actualizaciones</string>
+    <string name="update_channel_description">La búsqueda de actualizaciones usará este canal.</string>
+    <string name="update_channel_stable">Estable</string>
+    <string name="update_channel_betas">Betas</string>
+    <string name="update_no_beta_release">No hay una versión beta disponible en este momento.</string>
+    <string name="update_selected_release_older">El canal seleccionado ofrece la versión %1$s, que es anterior a la instalada y no se puede instalar como actualización.</string>
 </resources>

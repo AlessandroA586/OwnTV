@@ -7,9 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,10 +81,12 @@ import tv.own.owntv.ui.components.trapVerticalFocusExit
 import tv.own.owntv.ui.theme.mpx
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val vm: CustomizeViewModel = koinViewModel()
     val section by vm.section.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
+    val allCategories by vm.allCategories.collectAsStateWithLifecycle()
     val hiddenChannels by vm.hiddenChannels.collectAsStateWithLifecycle()
     val hideNewCategories by vm.hideNewCategories.collectAsStateWithLifecycle()
     val currentSort by vm.currentSort.collectAsStateWithLifecycle()
@@ -174,48 +179,53 @@ fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             modifier = modifier,
             handleBack = false,
             toolbar = {
-                tv.own.owntv.ui.stage.StageSegmented(
-                    options = listOf(stringResource(R.string.settings_live_tv), stringResource(R.string.settings_movies), stringResource(R.string.settings_series)),
-                    selected = when (section) { MediaType.LIVE -> 0; MediaType.MOVIE -> 1; else -> 2 },
-                    onSelect = { vm.selectSection(listOf(MediaType.LIVE, MediaType.MOVIE, MediaType.SERIES)[it]) },
-                    modifier = Modifier.focusRequester(firstFocus),
-                )
-                Spacer(Modifier.weight(1f))
-                tv.own.owntv.ui.stage.StageTool(
-                    stringResource(R.string.setup_from_phone),
-                    onClick = { dialogReturn = phoneFocus; showPhoneEditor = true },
-                    icon = OwnTVIcon.PHONE,
-                    boxed = true,
-                    modifier = Modifier.focusRequester(phoneFocus),
-                )
-                tv.own.owntv.ui.stage.StageTool(
-                    stringResource(R.string.settings_customize_sort_button, stringResource(if (currentSort == SettingsRepository.SortMode.PLAYLIST) R.string.content_provider else R.string.settings_sort_alpha)),
-                    onClick = { dialogReturn = sortFocus; showSortPicker = true },
-                    icon = OwnTVIcon.SORT, boxed = true, modifier = Modifier.focusRequester(sortFocus),
-                )
-                tv.own.owntv.ui.stage.StageTool(
-                    stringResource(
-                        R.string.settings_customize_filter_button,
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.mpx),
+                    verticalArrangement = Arrangement.spacedBy(8.mpx),
+                ) {
+                    tv.own.owntv.ui.stage.StageSegmented(
+                        options = listOf(stringResource(R.string.settings_live_tv), stringResource(R.string.settings_movies), stringResource(R.string.settings_series)),
+                        selected = when (section) { MediaType.LIVE -> 0; MediaType.MOVIE -> 1; else -> 2 },
+                        onSelect = { vm.selectSection(listOf(MediaType.LIVE, MediaType.MOVIE, MediaType.SERIES)[it]) },
+                        modifier = Modifier.focusRequester(firstFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
+                        stringResource(R.string.setup_from_phone),
+                        onClick = { dialogReturn = phoneFocus; showPhoneEditor = true },
+                        icon = OwnTVIcon.PHONE,
+                        boxed = true,
+                        modifier = Modifier.focusRequester(phoneFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
+                        stringResource(R.string.settings_customize_sort_button, stringResource(if (currentSort == SettingsRepository.SortMode.PLAYLIST) R.string.content_provider else R.string.settings_sort_alpha)),
+                        onClick = { dialogReturn = sortFocus; showSortPicker = true },
+                        icon = OwnTVIcon.SORT, boxed = true, modifier = Modifier.focusRequester(sortFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
                         stringResource(
-                            when (visibilityFilter) {
-                                CustomizeVisibilityFilter.ALL -> R.string.settings_customize_filter_all
-                                CustomizeVisibilityFilter.VISIBLE -> R.string.settings_customize_filter_visible
-                                CustomizeVisibilityFilter.HIDDEN -> R.string.settings_customize_filter_hidden
-                            },
+                            R.string.settings_customize_filter_button,
+                            stringResource(
+                                when (visibilityFilter) {
+                                    CustomizeVisibilityFilter.ALL -> R.string.settings_customize_filter_all
+                                    CustomizeVisibilityFilter.VISIBLE -> R.string.settings_customize_filter_visible
+                                    CustomizeVisibilityFilter.HIDDEN -> R.string.settings_customize_filter_hidden
+                                },
+                            ),
                         ),
-                    ),
-                    onClick = { dialogReturn = filterFocus; showFilterPicker = true },
-                    icon = OwnTVIcon.EYE_OFF, boxed = true, modifier = Modifier.focusRequester(filterFocus),
-                )
-                tv.own.owntv.ui.stage.StageTool(
-                    stringResource(R.string.settings_customize_new_category),
-                    onClick = { dialogReturn = newCatPillFocus; creatingCategory = true },
-                    boxed = true, modifier = Modifier.focusRequester(newCatPillFocus),
-                )
-                tv.own.owntv.ui.stage.StageTool(
-                    null, onClick = { dialogReturn = moreFocus; showMoreMenu = true },
-                    icon = OwnTVIcon.MORE, boxed = true, modifier = Modifier.focusRequester(moreFocus),
-                )
+                        onClick = { dialogReturn = filterFocus; showFilterPicker = true },
+                        icon = OwnTVIcon.EYE_OFF, boxed = true, modifier = Modifier.focusRequester(filterFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
+                        stringResource(R.string.settings_customize_new_category),
+                        onClick = { dialogReturn = newCatPillFocus; creatingCategory = true },
+                        boxed = true, modifier = Modifier.focusRequester(newCatPillFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
+                        null, onClick = { dialogReturn = moreFocus; showMoreMenu = true },
+                        icon = OwnTVIcon.MORE, boxed = true, modifier = Modifier.focusRequester(moreFocus),
+                    )
+                }
             },
             list = { pos ->
                 Column(pos) {
@@ -339,13 +349,15 @@ fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
         if (showPhoneEditor) {
             PhoneCategoryDialog(
-                rows = rows,
+                rows = allCategories,
                 onToggleHidden = { key, hidden ->
-                    rows.firstOrNull { it.key == key }?.let { vm.setCategoryHiddenFromPhone(it, hidden) }
+                    allCategories.firstOrNull { it.key == key }?.let { vm.setCategoryHiddenFromPhone(it, hidden) }
                 },
                 onRename = { key, newName ->
-                    rows.firstOrNull { it.key == key }?.let { vm.renameCategoryFromPhone(it, newName) }
+                    allCategories.firstOrNull { it.key == key }?.let { vm.renameCategoryFromPhone(it, newName) }
                 },
+                onSetAllHidden = vm::setAllCategoriesHiddenFromPhone,
+                onMove = vm::moveCategoryFromPhone,
                 onDismiss = { showPhoneEditor = false },
             )
         }
@@ -560,14 +572,14 @@ private fun PhoneCategoryDialog(
     rows: List<CustomizeCatRow>,
     onToggleHidden: suspend (key: String, hidden: Boolean) -> Unit,
     onRename: suspend (key: String, newName: String?) -> Unit,
+    onSetAllHidden: suspend (hidden: Boolean) -> Unit,
+    onMove: suspend (key: String, kind: MoveKind) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val latestRows = remember { mutableStateOf(rows) }
     LaunchedEffect(rows) { latestRows.value = rows }
     val saveLabel = stringResource(R.string.customize_phone_server_save)
-    val offLabel = stringResource(R.string.customize_phone_server_off)
-    val onLabel = stringResource(R.string.customize_phone_server_on)
     val authTitle = stringResource(R.string.customize_phone_server_auth_title)
     val authDescription = stringResource(R.string.customize_phone_server_auth_description)
     val continueLabel = stringResource(R.string.customize_phone_server_continue)
@@ -577,18 +589,41 @@ private fun PhoneCategoryDialog(
     val editorDescription = stringResource(R.string.customize_phone_server_editor_description)
     val updateFailedLabel = stringResource(R.string.customize_phone_server_update_failed)
     val savedLabel = stringResource(R.string.customize_phone_server_saved)
+    val showLabel = stringResource(R.string.customize_phone_server_show)
+    val hideLabel = stringResource(R.string.customize_phone_server_hide)
+    val showAllLabel = stringResource(R.string.customize_phone_server_show_all)
+    val hideAllLabel = stringResource(R.string.customize_phone_server_hide_all)
+    val moveFirstLabel = stringResource(R.string.customize_phone_server_move_first)
+    val moveUpLabel = stringResource(R.string.customize_phone_server_move_up)
+    val moveDownLabel = stringResource(R.string.customize_phone_server_move_down)
+    val moveLastLabel = stringResource(R.string.customize_phone_server_move_last)
+    val moveFirstShortLabel = stringResource(R.string.customize_phone_server_move_first_short)
+    val moveUpShortLabel = stringResource(R.string.customize_phone_server_move_up_short)
+    val moveDownShortLabel = stringResource(R.string.customize_phone_server_move_down_short)
+    val moveLastShortLabel = stringResource(R.string.customize_phone_server_move_last_short)
     val phoneDescription = stringResource(R.string.customize_phone_server_tv_description)
 
     val server = remember(
-        scope, saveLabel, offLabel, onLabel, authTitle, authDescription, continueLabel,
-        invalidPinLabel, lockedLabel, editorTitle, editorDescription, updateFailedLabel,
-        savedLabel,
+        scope, saveLabel, showLabel, hideLabel, showAllLabel, hideAllLabel, moveFirstLabel,
+        moveUpLabel, moveDownLabel, moveLastLabel, moveFirstShortLabel, moveUpShortLabel,
+        moveDownShortLabel, moveLastShortLabel, authTitle, authDescription, continueLabel,
+        invalidPinLabel, lockedLabel, editorTitle, editorDescription, updateFailedLabel, savedLabel,
     ) {
         PhoneCategoryServer(
             scope = scope,
             saveLabel = saveLabel,
-            offLabel = offLabel,
-            onLabel = onLabel,
+            showLabel = showLabel,
+            hideLabel = hideLabel,
+            showAllLabel = showAllLabel,
+            hideAllLabel = hideAllLabel,
+            moveFirstLabel = moveFirstLabel,
+            moveUpLabel = moveUpLabel,
+            moveDownLabel = moveDownLabel,
+            moveLastLabel = moveLastLabel,
+            moveFirstShortLabel = moveFirstShortLabel,
+            moveUpShortLabel = moveUpShortLabel,
+            moveDownShortLabel = moveDownShortLabel,
+            moveLastShortLabel = moveLastShortLabel,
             authTitle = authTitle,
             authDescription = authDescription,
             continueLabel = continueLabel,
@@ -600,11 +635,18 @@ private fun PhoneCategoryDialog(
             savedLabel = savedLabel,
             getCategories = {
                 latestRows.value.map { r ->
-                    PhoneCategoryDto(key = r.key, title = r.displayName, hidden = r.hidden)
+                    PhoneCategoryDto(
+                        key = r.key,
+                        title = r.displayName,
+                        hidden = r.hidden,
+                        originalTitle = r.originalName,
+                    )
                 }
             },
             onToggleHidden = onToggleHidden,
             onRename = onRename,
+            onSetAllHidden = onSetAllHidden,
+            onMove = onMove,
         )
     }
 

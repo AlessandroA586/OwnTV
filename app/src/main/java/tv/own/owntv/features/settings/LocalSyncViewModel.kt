@@ -28,10 +28,12 @@ import tv.own.owntv.core.sync.local.SyncFailure
  * much of a sync — so the phone can be found on the network here too, and the PIN typed with the
  * remote.
  *
- * Everything below is core's ([LocalSyncManager]); this only sequences the screen.
+ * [LocalSyncManager] handles the transfer and normal profile merge; this sequences the screen and
+ * lets first-run setup adopt the incoming profile when there is no local destination yet.
  */
 class LocalSyncViewModel(
     private val sync: LocalSyncManager,
+    private val backup: BackupManager,
     profileDao: tv.own.owntv.core.database.dao.ProfileDao,
     settings: tv.own.owntv.core.settings.SettingsRepository,
 ) : ViewModel() {
@@ -94,6 +96,8 @@ class LocalSyncViewModel(
 
     private var discovery: Job? = null
     private var incomingWatcher: Job? = null
+    // Setup has no active destination profile, so its import must let BackupManager adopt the file profile.
+    private var adoptIncomingProfile = false
 
     /** Opens the listener the moment the screen appears: on a television, waiting is the usual role. */
     fun startHosting() {
@@ -121,7 +125,8 @@ class LocalSyncViewModel(
 
     fun stopHosting() = sync.stopHosting()
 
-    fun beginPairing() {
+    fun beginPairing(adoptIncomingProfile: Boolean = false) {
+        this.adoptIncomingProfile = adoptIncomingProfile
         step = Step.FindDevice
         found = emptyList()
         discovery?.cancel()
@@ -198,9 +203,18 @@ class LocalSyncViewModel(
                     .onFailure { error = reason() }
                 SyncDirection.RECEIVE, SyncDirection.MERGE -> sync.fetch(current.device, sections)
                     .onSuccess { payload ->
-                        step = Step.Confirm(
-                            current.device, current.direction, payload.file, payload.preview, sections, payload.password,
-                        )
+                        val preview = if (adoptIncomingProfile) {
+                            backup.previewImport(payload.file, sections, payload.password).getOrNull()
+                        } else {
+                            payload.preview
+                        }
+                        if (preview == null) {
+                            error = SyncFailure.BadPayload
+                        } else {
+                            step = Step.Confirm(
+                                current.device, current.direction, payload.file, preview, sections, payload.password,
+                            )
+                        }
                     }
                     .onFailure { error = reason() }
             }
@@ -213,7 +227,19 @@ class LocalSyncViewModel(
         val current = step as? Step.Confirm ?: return
         busy = true
         viewModelScope.launch {
-            sync.apply(current.file, current.sections, current.password, deviceSettings)
+            val result = if (adoptIncomingProfile) {
+                backup.import(
+                    current.file,
+                    current.sections,
+                    current.password,
+                    BackupManager.ImportMode.MERGE,
+                    deviceSettings = deviceSettings,
+                    intoProfile = null,
+                )
+            } else {
+                sync.apply(current.file, current.sections, current.password, deviceSettings)
+            }
+            result
                 .onSuccess { summary ->
                     val sent = current.device != null && current.direction == SyncDirection.MERGE &&
                         sync.send(current.device, current.sections).isSuccess

@@ -6,6 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tv.own.owntv.core.customize.MoveKind
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
@@ -25,14 +26,25 @@ data class PhoneCategoryDto(
     val key: String,
     val title: String,
     val hidden: Boolean,
+    val originalTitle: String,
 )
 
 class PhoneCategoryServer(
     private val scope: CoroutineScope,
     private val port: Int = 8765,
     private val saveLabel: String,
-    private val offLabel: String,
-    private val onLabel: String,
+    private val showLabel: String,
+    private val hideLabel: String,
+    private val showAllLabel: String,
+    private val hideAllLabel: String,
+    private val moveFirstLabel: String,
+    private val moveUpLabel: String,
+    private val moveDownLabel: String,
+    private val moveLastLabel: String,
+    private val moveFirstShortLabel: String,
+    private val moveUpShortLabel: String,
+    private val moveDownShortLabel: String,
+    private val moveLastShortLabel: String,
     private val authTitle: String,
     private val authDescription: String,
     private val continueLabel: String,
@@ -45,6 +57,8 @@ class PhoneCategoryServer(
     private val getCategories: () -> List<PhoneCategoryDto>,
     private val onToggleHidden: suspend (key: String, hidden: Boolean) -> Unit,
     private val onRename: suspend (key: String, newName: String?) -> Unit,
+    private val onSetAllHidden: suspend (hidden: Boolean) -> Unit,
+    private val onMove: suspend (key: String, kind: MoveKind) -> Unit,
 ) {
     private data class PinAttempts(val count: Int, val blockedUntil: Long)
 
@@ -172,6 +186,25 @@ class PhoneCategoryServer(
                 return@withContext
             }
 
+            if (method == "POST" && path == "/api/bulk-visibility") {
+                val hidden = params["hidden"] == "true"
+                if (params["hidden"] !in setOf("true", "false")) {
+                    writeJson(sock, "{\"error\":\"invalid_request\"}", 400)
+                    return@withContext
+                }
+                try {
+                    withContext(Dispatchers.Main) { onSetAllHidden(hidden) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    android.util.Log.e(TAG, "Failed to update all category visibility", error)
+                    writeJson(sock, "{\"error\":\"update_failed\"}", 500)
+                    return@withContext
+                }
+                writeJson(sock, "{\"ok\":true,\"hidden\":$hidden}")
+                return@withContext
+            }
+
             if (method == "POST" && path == "/api/rename") {
                 val key = params["key"].orEmpty()
                 val name = params["name"]?.trim()
@@ -196,11 +229,38 @@ class PhoneCategoryServer(
                 return@withContext
             }
 
-            if (method == "GET" && path == "/api/categories") {
-                val itemsJson = getCategories().joinToString(",") { item ->
-                    "{\"key\":\"${escapeJson(item.key)}\",\"title\":\"${escapeJson(item.title)}\",\"hidden\":${item.hidden}}"
+            if (method == "POST" && path == "/api/move") {
+                val key = params["key"].orEmpty()
+                val kind = when (params["action"]) {
+                    "first" -> MoveKind.TOP
+                    "up" -> MoveKind.UP
+                    "down" -> MoveKind.DOWN
+                    "last" -> MoveKind.BOTTOM
+                    else -> null
                 }
-                writeJson(sock, "[$itemsJson]")
+                if (key.isBlank() || kind == null) {
+                    writeJson(sock, "{\"error\":\"invalid_request\"}", 400)
+                    return@withContext
+                }
+                if (getCategories().none { it.key == key }) {
+                    writeJson(sock, "{\"error\":\"not_found\"}", 404)
+                    return@withContext
+                }
+                try {
+                    withContext(Dispatchers.Main) { onMove(key, kind) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    android.util.Log.e(TAG, "Failed to move category", error)
+                    writeJson(sock, "{\"error\":\"update_failed\"}", 500)
+                    return@withContext
+                }
+                writeJson(sock, "{\"ok\":true}")
+                return@withContext
+            }
+
+            if (method == "GET" && path == "/api/categories") {
+                writeJson(sock, categoriesJson())
                 return@withContext
             }
 
@@ -211,6 +271,14 @@ class PhoneCategoryServer(
 
             writeJson(sock, "{\"error\":\"not_found\"}", 404)
         }
+    }
+
+    private fun categoriesJson(): String = getCategories().joinToString(
+        prefix = "[",
+        postfix = "]",
+        separator = ",",
+    ) { item ->
+        "{\"key\":\"${escapeJson(item.key)}\",\"title\":\"${escapeJson(item.title)}\",\"hidden\":${item.hidden},\"originalTitle\":\"${escapeJson(item.originalTitle)}\"}"
     }
 
     private data class UnlockResult(val status: Int, val token: String? = null, val error: String? = null)
@@ -365,7 +433,7 @@ class PhoneCategoryServer(
             :root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#06110c;color:#eef4f0}
             *{box-sizing:border-box}
             body{min-height:100vh;margin:0;padding:32px 20px 56px;background:radial-gradient(ellipse at 50% -20%,#12351f 0,#07160e 42%,#030a07 82%);color:#eef4f0}
-            .shell{width:min(100%,1000px);margin:0 auto}
+            .shell{width:min(100%,1440px);margin:0 auto}
             .brand{display:flex;align-items:center;gap:14px;margin:0 0 30px}
             .brand-mark{display:grid;width:48px;height:48px;place-items:center;border-radius:14px;background:#4dd7c6}
             .brand-mark:after{content:"";width:0;height:0;margin-left:4px;border-top:9px solid transparent;border-bottom:9px solid transparent;border-left:13px solid #07332d}
@@ -380,24 +448,48 @@ class PhoneCategoryServer(
             .primary-button:disabled{opacity:.55;cursor:wait}
             .message{min-height:24px;margin:12px 0 0;color:#ffb6a9;font-size:15px}
             .message.success{color:#8ce5b5}
-            .list{display:grid;gap:12px}
-            .row{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #303d37;border-radius:16px;background:#111a16}
-            .row.hidden{opacity:.68}
-            .name-input{min-width:0;flex:1;padding:12px;border:1px solid #3c4a43;border-radius:11px;background:#0a120e;color:#eef4f0;font:inherit}
-            .action-button{min-width:72px;min-height:44px;padding:0 14px;border:0;border-radius:12px;font:inherit;font-weight:800;cursor:pointer}
+            .bulk-actions{display:flex;justify-content:flex-end;gap:10px;margin:0 0 16px}
+            .bulk-button{min-height:46px;padding:0 18px;border:1px solid #405149;border-radius:13px;background:#202a26;color:#dce7e1;font:inherit;font-size:15px;font-weight:750;cursor:pointer}
+            .bulk-button.primary{border-color:#68d7c6;background:#4dd7c6;color:#07332d}
+            .bulk-button:disabled,.action-button:disabled,.move-button:disabled{opacity:.45;cursor:wait}
+            .list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start;gap:12px}
+            .row{min-width:0;padding:13px;border:1px solid #303d37;border-radius:16px;background:linear-gradient(145deg,#141e19,#101713)}
+            .row.hidden{border-color:#39413d;background:#111714}
+            .row-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}
+            .name-input{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid #3c4a43;border-radius:11px;background:#0a120e;color:#eef4f0;font:inherit}
+            .name-input:focus{outline:2px solid #4dd7c6;outline-offset:1px}
+            .action-button{min-height:44px;padding:0 13px;border:0;border-radius:11px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+            .btn-save{background:#303b35;color:#eef4f0}
+            .row-tools{display:grid;grid-template-columns:minmax(92px,auto) minmax(0,1fr);gap:9px;margin-top:10px}
             .btn-hide{background:#e4f6df;color:#16351d}
-            .btn-show{background:#333f38;color:#eef4f0}
-            .action-button:disabled{opacity:.55;cursor:wait}
-            @media(max-width:600px){body{padding:22px 14px 40px}.brand{margin-bottom:20px}.card{padding:25px 20px 22px;border-radius:21px}.description{font-size:16px}.row{flex-wrap:wrap}.name-input{flex-basis:100%}.pin-input{height:82px}}
+            .btn-show{background:#303b35;color:#eef4f0}
+            .move-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+            .move-button{display:flex;min-width:0;min-height:50px;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #35443d;border-radius:11px;background:#202a26;color:#75decf;font:inherit;cursor:pointer}
+            .move-icon{font-size:19px;line-height:1}
+            .move-label{color:#c3d0c9;font-size:10px;line-height:1.05;text-align:center}
+            .move-button:hover,.bulk-button:hover:not(:disabled){border-color:#75decf;background:#263631}
+            .row.hidden .name-input{color:#aab7af}
+            @media(max-width:600px){body{padding:22px 14px 40px}.brand{margin-bottom:20px}.card{padding:25px 20px 22px;border-radius:21px}.description{font-size:16px}.bulk-actions{display:grid;grid-template-columns:1fr 1fr}.bulk-button{padding:0 8px;font-size:14px}.list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.row{padding:9px}.row-head{gap:5px}.name-input{padding:8px;font-size:13px}.action-button{min-height:40px;padding:0 6px;font-size:12px}.row-tools{grid-template-columns:1fr;gap:6px;margin-top:7px}.btn-hide,.btn-show{width:100%}.move-actions{gap:4px}.move-button{min-height:44px}.move-label{font-size:9px}.pin-input{height:82px}}
+            @media(max-width:390px){.list{grid-template-columns:1fr}}
           </style>
         </head>
         <body
           data-save-label="${escapeHtml(saveLabel)}"
-          data-off-label="${escapeHtml(offLabel)}"
-          data-on-label="${escapeHtml(onLabel)}"
           data-auth-title="${escapeHtml(authTitle)}"
           data-auth-description="${escapeHtml(authDescription)}"
           data-continue-label="${escapeHtml(continueLabel)}"
+          data-show-label="${escapeHtml(showLabel)}"
+          data-hide-label="${escapeHtml(hideLabel)}"
+          data-show-all-label="${escapeHtml(showAllLabel)}"
+          data-hide-all-label="${escapeHtml(hideAllLabel)}"
+          data-move-first-label="${escapeHtml(moveFirstLabel)}"
+          data-move-up-label="${escapeHtml(moveUpLabel)}"
+          data-move-down-label="${escapeHtml(moveDownLabel)}"
+          data-move-last-label="${escapeHtml(moveLastLabel)}"
+          data-move-first-short-label="${escapeHtml(moveFirstShortLabel)}"
+          data-move-up-short-label="${escapeHtml(moveUpShortLabel)}"
+          data-move-down-short-label="${escapeHtml(moveDownShortLabel)}"
+          data-move-last-short-label="${escapeHtml(moveLastShortLabel)}"
           data-invalid-pin="${escapeHtml(invalidPinLabel)}"
           data-locked-label="${escapeHtml(lockedLabel)}"
           data-editor-title="${escapeHtml(editorTitle)}"
@@ -423,6 +515,10 @@ class PhoneCategoryServer(
                 <h1 id="editor-title"></h1>
                 <p id="editor-description" class="description"></p>
                 <p id="editor-message" class="message" aria-live="polite"></p>
+                <div class="bulk-actions">
+                  <button id="show-all" class="bulk-button primary" type="button"></button>
+                  <button id="hide-all" class="bulk-button" type="button"></button>
+                </div>
                 <div id="list" class="list"></div>
               </section>
             </main>
@@ -436,6 +532,9 @@ class PhoneCategoryServer(
             const authMessage = document.getElementById('auth-message');
             const editorMessage = document.getElementById('editor-message');
             const root = document.getElementById('list');
+            const showAllButton = document.getElementById('show-all');
+            const hideAllButton = document.getElementById('hide-all');
+            let categories = [];
             let token = sessionStorage.getItem('owntv-category-session');
             document.getElementById('auth-title').textContent = labels.authTitle;
             document.getElementById('auth-description').textContent = labels.authDescription;
@@ -443,6 +542,8 @@ class PhoneCategoryServer(
             pinInput.setAttribute('aria-label', labels.authTitle);
             document.getElementById('editor-title').textContent = labels.editorTitle;
             document.getElementById('editor-description').textContent = labels.editorDescription;
+            showAllButton.textContent = labels.showAllLabel;
+            hideAllButton.textContent = labels.hideAllLabel;
             pinInput.addEventListener('input', () => { pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6); });
 
             async function post(path, values, withSession) {
@@ -450,6 +551,151 @@ class PhoneCategoryServer(
               if (withSession) headers.Authorization = 'Bearer ' + token;
               return fetch(path, {method:'POST', headers, body:new URLSearchParams(values)});
             }
+
+            function setEditorMessage(text, success) {
+              editorMessage.textContent = text;
+              editorMessage.className = success ? 'message success' : 'message';
+            }
+
+            function renderCategories(focusTarget = null) {
+              root.replaceChildren();
+              categories.forEach((category, index) => {
+                const row = document.createElement('article');
+                row.className = 'row' + (category.hidden ? ' hidden' : '');
+                row.dataset.key = category.key;
+                const head = document.createElement('div');
+                head.className = 'row-head';
+                const name = document.createElement('input');
+                name.className = 'name-input';
+                name.value = category.draftTitle ?? category.title;
+                name.setAttribute('aria-label', category.title);
+                name.addEventListener('input', () => { category.draftTitle = name.value; });
+                const saveButton = document.createElement('button');
+                saveButton.className = 'action-button btn-save';
+                saveButton.textContent = labels.saveLabel;
+                saveButton.addEventListener('click', async () => {
+                  saveButton.disabled = true;
+                  setEditorMessage('', false);
+                  try {
+                    const result = await post('/api/rename', {key:category.key, name:name.value}, true);
+                    if (!result.ok) throw new Error('rename');
+                    category.title = name.value.trim() || category.originalTitle;
+                    category.draftTitle = category.title;
+                    name.value = category.title;
+                    setEditorMessage(labels.savedLabel, true);
+                  } catch (error) {
+                    setEditorMessage(labels.updateFailed, false);
+                  } finally {
+                    saveButton.disabled = false;
+                  }
+                });
+                const visibilityButton = document.createElement('button');
+                visibilityButton.className = 'action-button';
+                const renderVisibility = () => {
+                  visibilityButton.classList.toggle('btn-show', category.hidden);
+                  visibilityButton.classList.toggle('btn-hide', !category.hidden);
+                  visibilityButton.textContent = category.hidden ? labels.showLabel : labels.hideLabel;
+                  visibilityButton.setAttribute('aria-label', category.hidden ? labels.showLabel : labels.hideLabel);
+                  row.classList.toggle('hidden', category.hidden);
+                };
+                renderVisibility();
+                visibilityButton.addEventListener('click', async () => {
+                  visibilityButton.disabled = true;
+                  setEditorMessage('', false);
+                  const nextHidden = !category.hidden;
+                  try {
+                    const result = await post('/api/toggle', {key:category.key, hidden:String(nextHidden)}, true);
+                    if (!result.ok) throw new Error('toggle');
+                    category.hidden = nextHidden;
+                    renderVisibility();
+                    setEditorMessage(labels.savedLabel, true);
+                  } catch (error) {
+                    setEditorMessage(labels.updateFailed, false);
+                  } finally {
+                    visibilityButton.disabled = false;
+                  }
+                });
+                head.append(name, saveButton);
+
+                const rowTools = document.createElement('div');
+                rowTools.className = 'row-tools';
+                const moveActions = document.createElement('div');
+                moveActions.className = 'move-actions';
+                const moves = [
+                  ['first', labels.moveFirstLabel, labels.moveFirstShortLabel, '⇈', index === 0],
+                  ['up', labels.moveUpLabel, labels.moveUpShortLabel, '↑', index === 0],
+                  ['down', labels.moveDownLabel, labels.moveDownShortLabel, '↓', index === categories.length - 1],
+                  ['last', labels.moveLastLabel, labels.moveLastShortLabel, '⇊', index === categories.length - 1],
+                ];
+                for (const [action, label, shortLabel, icon, disabled] of moves) {
+                  const moveButton = document.createElement('button');
+                  moveButton.type = 'button';
+                  moveButton.className = 'move-button';
+                  moveButton.dataset.action = action;
+                  const iconElement = document.createElement('span');
+                  iconElement.className = 'move-icon';
+                  iconElement.textContent = icon;
+                  const labelElement = document.createElement('span');
+                  labelElement.className = 'move-label';
+                  labelElement.textContent = shortLabel;
+                  moveButton.append(iconElement, labelElement);
+                  moveButton.title = label;
+                  moveButton.setAttribute('aria-label', label);
+                  moveButton.disabled = disabled;
+                  moveButton.addEventListener('click', async () => {
+                    moveButton.disabled = true;
+                    setEditorMessage('', false);
+                    try {
+                      const result = await post('/api/move', {key:category.key, action}, true);
+                      if (!result.ok) throw new Error('move');
+                      const oldIndex = categories.indexOf(category);
+                      categories.splice(oldIndex, 1);
+                      if (action === 'first') categories.unshift(category);
+                      else if (action === 'last') categories.push(category);
+                      else if (action === 'up') categories.splice(Math.max(0, oldIndex - 1), 0, category);
+                      else categories.splice(Math.min(categories.length, oldIndex + 1), 0, category);
+                      renderCategories({key:category.key, action});
+                      setEditorMessage(labels.savedLabel, true);
+                    } catch (error) {
+                      setEditorMessage(labels.updateFailed, false);
+                    }
+                  });
+                  moveActions.append(moveButton);
+                }
+                rowTools.append(visibilityButton, moveActions);
+                row.append(head, rowTools);
+                root.append(row);
+              });
+              if (focusTarget) {
+                const row = [...root.querySelectorAll('.row')].find(item => item.dataset.key === focusTarget.key);
+                const buttons = row ? [...row.querySelectorAll('button')] : [];
+                const target = buttons.find(button => button.dataset.action === focusTarget.action && !button.disabled)
+                  ?? row?.querySelector('.move-button:not(:disabled)')
+                  ?? row?.querySelector('.name-input');
+                target?.focus({preventScroll:true});
+              }
+            }
+
+            async function setAllHidden(hidden) {
+              showAllButton.disabled = true;
+              hideAllButton.disabled = true;
+              setEditorMessage('', false);
+              try {
+                const result = await post('/api/bulk-visibility', {hidden:String(hidden)}, true);
+                if (!result.ok) throw new Error('bulk-visibility');
+                categories.forEach(category => { category.hidden = hidden; });
+                renderCategories();
+                setEditorMessage(labels.savedLabel, true);
+              } catch (error) {
+                setEditorMessage(labels.updateFailed, false);
+              } finally {
+                showAllButton.disabled = false;
+                hideAllButton.disabled = false;
+              }
+            }
+
+            showAllButton.addEventListener('click', () => setAllHidden(false));
+            hideAllButton.addEventListener('click', () => setAllHidden(true));
 
             async function loadCats() {
               const response = await fetch('/api/categories', {headers:{Authorization:'Bearer ' + token}});
@@ -461,64 +707,12 @@ class PhoneCategoryServer(
                 return;
               }
               if (!response.ok) throw new Error('categories');
-              const categories = await response.json();
-              root.replaceChildren();
-              for (const category of categories) {
-                const row = document.createElement('div');
-                row.className = 'row' + (category.hidden ? ' hidden' : '');
-                const name = document.createElement('input');
-                name.className = 'name-input';
-                name.value = category.title;
-                name.setAttribute('aria-label', category.title);
-                const saveButton = document.createElement('button');
-                saveButton.className = 'action-button';
-                saveButton.textContent = labels.saveLabel;
-                saveButton.addEventListener('click', async () => {
-                  saveButton.disabled = true;
-                  editorMessage.textContent = '';
-                  try {
-                    const result = await post('/api/rename', {key:category.key, name:name.value}, true);
-                    if (!result.ok) throw new Error('rename');
-                    category.title = name.value.trim() || category.title;
-                    editorMessage.textContent = labels.savedLabel;
-                    editorMessage.className = 'message success';
-                  } catch (error) {
-                    editorMessage.textContent = labels.updateFailed;
-                    editorMessage.className = 'message';
-                  } finally {
-                    saveButton.disabled = false;
-                  }
-                });
-                const visibilityButton = document.createElement('button');
-                visibilityButton.className = 'action-button';
-                const renderVisibility = () => {
-                  visibilityButton.classList.toggle('btn-show', category.hidden);
-                  visibilityButton.classList.toggle('btn-hide', !category.hidden);
-                  visibilityButton.textContent = category.hidden ? labels.offLabel : labels.onLabel;
-                  row.classList.toggle('hidden', category.hidden);
-                };
-                renderVisibility();
-                visibilityButton.addEventListener('click', async () => {
-                  visibilityButton.disabled = true;
-                  editorMessage.textContent = '';
-                  const nextHidden = !category.hidden;
-                  try {
-                    const result = await post('/api/toggle', {key:category.key, hidden:String(nextHidden)}, true);
-                    if (!result.ok) throw new Error('toggle');
-                    category.hidden = nextHidden;
-                    renderVisibility();
-                    editorMessage.textContent = labels.savedLabel;
-                    editorMessage.className = 'message success';
-                  } catch (error) {
-                    editorMessage.textContent = labels.updateFailed;
-                    editorMessage.className = 'message';
-                  } finally {
-                    visibilityButton.disabled = false;
-                  }
-                });
-                row.append(name, saveButton, visibilityButton);
-                root.append(row);
-              }
+              const drafts = new Map(categories.map(category => [category.key, category.draftTitle ?? category.title]));
+              categories = (await response.json()).map(category => ({
+                ...category,
+                draftTitle: drafts.get(category.key) ?? category.title,
+              }));
+              renderCategories();
             }
 
             authForm.addEventListener('submit', async (event) => {
@@ -550,8 +744,7 @@ class PhoneCategoryServer(
               login.hidden = true;
               editor.hidden = false;
               loadCats().catch(() => {
-                editorMessage.textContent = labels.updateFailed;
-                editorMessage.className = 'message';
+                setEditorMessage(labels.updateFailed, false);
               });
             }
           </script>

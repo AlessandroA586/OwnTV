@@ -12,8 +12,26 @@
     <string name="customize_phone_server_invalid_pin">That PIN is incorrect. Try again.</string>
     <string name="customize_phone_server_locked">Too many attempts. Wait 30 seconds and try again.</string>
     <string name="customize_phone_server_editor_title">Edit categories</string>
-    <string name="customize_phone_server_editor_description">Change the names and visibility of your lists.</string>
+    <string name="customize_phone_server_editor_description">Show or hide, rename, and reorder categories in your lists.</string>
     <string name="customize_phone_server_update_failed">The change could not be saved. Try again.</string>
     <string name="customize_phone_server_saved">Changes saved.</string>
     <string name="customize_phone_server_tv_description">Scan the QR code with another device on the same Wi-Fi network to edit your categories.</string>
+    <string name="customize_phone_server_show">Show</string>
+    <string name="customize_phone_server_hide">Hide</string>
+    <string name="customize_phone_server_show_all">Show all</string>
+    <string name="customize_phone_server_hide_all">Hide all</string>
+    <string name="customize_phone_server_move_first">Move to beginning</string>
+    <string name="customize_phone_server_move_up">Move up</string>
+    <string name="customize_phone_server_move_down">Move down</string>
+    <string name="customize_phone_server_move_last">Move to end</string>
+    <string name="customize_phone_server_move_first_short">First</string>
+    <string name="customize_phone_server_move_up_short">Up</string>
+    <string name="customize_phone_server_move_down_short">Down</string>
+    <string name="customize_phone_server_move_last_short">Last</string>
+    <string name="update_channel">Update channel</string>
+    <string name="update_channel_description">Update checks use this channel.</string>
+    <string name="update_channel_stable">Stable</string>
+    <string name="update_channel_betas">Betas</string>
+    <string name="update_no_beta_release">No beta release is currently available.</string>
+    <string name="update_selected_release_older">The selected channel has version %1$s, which is older than the installed version and cannot be installed as an update.</string>
 </resources>

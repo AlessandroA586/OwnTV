@@ -50,6 +50,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
@@ -257,6 +259,8 @@ fun StageSettingsPage(
         BoxWithConstraints(modifier.fillMaxSize()) {
             // The 1920 px design frame as fractions of the real width, so other zooms reflow.
             val w = maxWidth / 1920f
+            val density = LocalDensity.current
+            var toolbarHeight by remember { mutableStateOf(84.mpx) }
             Row(
                 Modifier.fillMaxWidth().padding(start = w * 64, end = w * 64, top = 128.mpx).height(60.mpx),
                 horizontalArrangement = Arrangement.spacedBy(16.mpx),
@@ -292,10 +296,15 @@ fun StageSettingsPage(
                     onActivate = onSearchActivate,
                 )
             }
-            val rowsTop = if (toolbar != null) 300.mpx else 210.mpx
+            val rowsTop = if (toolbar != null) 210.mpx + toolbarHeight + 6.mpx else 210.mpx
             if (toolbar != null) {
                 Row(
-                    Modifier.padding(start = w * 50, top = 210.mpx).width(w * 1060).height(84.mpx).padding(horizontal = 6.mpx),
+                    Modifier
+                        .padding(start = w * 50, top = 210.mpx)
+                        .width(w * 1060)
+                        .heightIn(min = 84.mpx)
+                        .padding(horizontal = 6.mpx)
+                        .onSizeChanged { size -> toolbarHeight = with(density) { size.height.toDp() } },
                     horizontalArrangement = Arrangement.spacedBy(8.mpx),
                     verticalAlignment = Alignment.CenterVertically,
                     content = toolbar,

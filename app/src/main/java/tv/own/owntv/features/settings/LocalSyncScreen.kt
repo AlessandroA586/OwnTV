@@ -309,7 +309,7 @@ fun SetupLocalSyncScreen(onRestored: () -> Unit, onBack: () -> Unit, modifier: M
     // screen that then asked the user to press "Find a device" would be asking twice.
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        vm.beginPairing()
+        vm.beginPairing(adoptIncomingProfile = true)
         started = true
     }
 

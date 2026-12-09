@@ -131,10 +131,10 @@ class CustomizeViewModel(
         span.cancel()
     }
 
-    /** Categories of the selected section, in their customized order, including hidden ones. */
-    val rows: StateFlow<List<CustomizeCatRow>> = combine(_section, ctx, _visibilityFilter) { s, c, filter ->
-        Triple(s, c, filter)
-    }.flatMapLatest { (type, c, filter) ->
+    /** Every category in the selected section, in customized order, including hidden ones. */
+    val allCategories: StateFlow<List<CustomizeCatRow>> = combine(_section, ctx) { type, context ->
+        type to context
+    }.flatMapLatest { (type, c) ->
             if (c.profileId < 0) flowOf(emptyList())
             else {
                 val sourceIds = c.sourceIdsFor(type)
@@ -179,11 +179,15 @@ class CustomizeViewModel(
                     // A moved category keeps its position; the rest stay in playlist order around it.
                     val (pinned, rest) = entries.partition { it.key in cust.categoryPositions }
                     placePinned(rest, pinned.map { it to cust.categoryPositions.getValue(it.key) })
-                        .filter { filter.accepts(it.hidden) }
                 }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The TV editor's current visibility filter; the phone editor always receives [allCategories]. */
+    val rows: StateFlow<List<CustomizeCatRow>> = combine(allCategories, _visibilityFilter) { categories, filter ->
+        categories.filter { filter.accepts(it.hidden) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // --- Span selection (shared machinery, see SpanSelector.kt) ---
 
@@ -345,6 +349,13 @@ class CustomizeViewModel(
         customize.setCategoryHidden(ctx.value.profileId, _section.value, row.key, hidden)
     }
 
+    suspend fun setAllCategoriesHiddenFromPhone(hidden: Boolean) {
+        val keys = allCategories.value.map { it.key }
+        if (keys.isNotEmpty()) {
+            customize.setCategoriesHidden(ctx.value.profileId, _section.value, keys, hidden)
+        }
+    }
+
     /** Blank name restores the provider's original. */
     fun renameCategory(row: CustomizeCatRow, name: String?) {
         viewModelScope.launch {
@@ -354,6 +365,16 @@ class CustomizeViewModel(
 
     suspend fun renameCategoryFromPhone(row: CustomizeCatRow, name: String?) {
         customize.renameCategory(ctx.value.profileId, _section.value, row.key, name)
+    }
+
+    suspend fun moveCategoryFromPhone(key: String, kind: MoveKind) {
+        moveMutex.withLock {
+            val current = allCategories.value
+            val index = current.indexOfFirst { it.key == key }
+            require(index >= 0)
+            val reordered = moveBlock(current, index, index, kind) ?: return@withLock
+            customize.saveCategoryMove(ctx.value.profileId, _section.value, reordered.map { it.key }, setOf(key))
+        }
     }
 
     /** Moves a category one step up/down and persists the full resulting order. */

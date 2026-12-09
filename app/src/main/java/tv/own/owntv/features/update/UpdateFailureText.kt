@@ -5,11 +5,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import tv.own.owntv.R
-import tv.own.owntv.core.update.UpdateManager
+import tv.own.owntv.features.update.AppUpdateManager as UpdateManager
 
 @Composable
 internal fun updateFailureText(failure: UpdateManager.Failure): String = when (failure) {
     is UpdateManager.Failure.CheckHttp -> stringResource(R.string.update_failed_check_http, failure.code.toString())
+    UpdateManager.Failure.NoBetaRelease -> stringResource(R.string.update_no_beta_release)
+    is UpdateManager.Failure.SelectedReleaseOlder ->
+        stringResource(R.string.update_selected_release_older, failure.version)
     UpdateManager.Failure.NoCompatibleApk -> stringResource(R.string.update_no_compatible_apk)
     UpdateManager.Failure.InvalidReleaseResponse -> stringResource(R.string.update_invalid_release_response)
     UpdateManager.Failure.CheckNetwork -> stringResource(R.string.update_failed_check)

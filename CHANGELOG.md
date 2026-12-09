@@ -7,6 +7,17 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.2.5-beta.3
+
+### ✨ New features
+- **📂 Gestión de categorías IPTV desde el móvil: mostrar u ocultar todas, reordenar y renombrar**
+- **🔄 Selector persistente del canal de actualizaciones estables o beta**
+
+### 🐛 Fixes
+- **📶 Sincronización Wi-Fi disponible también durante la configuración inicial**
+- **📐 Barra de ajustes adaptable a tamaños de interfaz grandes**
+- **🧹 El APK temporal de actualización se elimina tras iniciar la instalación**
+
 ## v5.2.5-beta.2
 
 ### ✨ New features

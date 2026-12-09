@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       prerelease_tag:
-        description: Mark an existing beta release as a prerelease without rebuilding it
+        description: Leave blank to build an APK without publishing; set a beta tag only to mark an existing release as a prerelease
         required: false
         type: string
 
