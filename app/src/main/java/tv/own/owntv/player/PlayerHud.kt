@@ -694,11 +694,21 @@ fun PlayerHud(
                 player, isLive, listOfNotNull(engineChip) + streamChips.ifEmpty { listOfNotNull(videoRes) }, duration, onBack,
                 modifier = Modifier.align(Alignment.TopStart),
                 below = matchLine,
-                trailing = if (error == null) liveEpgCard else null,
+                liveBadge = if (isLive && onScrubLive == null) {
+                    { LiveStateBadge(timeshiftOffset()) }
+                } else null,
                 // Hidden behind an error overlay along with the rest of the chrome: a clock ticking
                 // over a failure message just draws the eye to the wrong thing.
-                centre = if (error == null) {
-                    { PlayerClock(watchingMs = watchingWallMs?.invoke()) }
+                trailing = if (error == null) {
+                    {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            liveEpgCard?.invoke()
+                            PlayerClock(watchingMs = watchingWallMs?.invoke())
+                        }
+                    }
                 } else null,
             )
 

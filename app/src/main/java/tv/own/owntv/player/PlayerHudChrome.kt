@@ -75,6 +75,8 @@ internal fun TopBar(
     centre: (@Composable () -> Unit)? = null,
     // Live: one more line under the channel name (a Sports match's score).
     below: (@Composable () -> Unit)? = null,
+    // Live: the LIVE / timeshift state pill, placed cleanly in the top metadata row.
+    liveBadge: (@Composable () -> Unit)? = null,
 ) {
     // Reactive meta so the title row updates instantly on a channel zap (the plain vars aren't observed).
     val meta by player.currentMeta.collectAsStateWithLifecycle()
@@ -113,6 +115,7 @@ internal fun TopBar(
         Column(Modifier.weight(1f)) {
             val chipRow: @Composable () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (liveBadge != null) liveBadge()
                     if (ultraHdBadge) res?.let { UltraHdBadge(it) }
                     val durMin = (duration / 60000)
                     val parts = buildList {
@@ -176,10 +179,15 @@ internal fun TopBar(
           Spacer(Modifier.width(20.dp))
           centre()
           Spacer(Modifier.width(20.dp))
-      }
-      // Right half, pushed to the far edge. Same weight as the left, hence the true centring above.
-      Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Top) {
-          if (trailing != null) trailing()
+          // Right half, pushed to the far edge. Same weight as the left, hence the true centring above.
+          Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Top) {
+              if (trailing != null) trailing()
+          }
+      } else if (trailing != null) {
+          Spacer(Modifier.width(20.dp))
+          Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Top) {
+              trailing()
+          }
       }
     }
 }
@@ -402,12 +410,6 @@ internal fun BottomBar(
             }
             !isLive && duration > 0 -> {
                 VodTimeline(player, position, duration, seekFocus)
-                Spacer(Modifier.height(10.dp))
-            }
-            // A live channel with no archive has no timeline to scrub, but it still has a state to
-            // report — and the badge no longer lives in the top bar.
-            isLive -> {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { LiveStateBadge(timeshiftOffsetSec) }
                 Spacer(Modifier.height(10.dp))
             }
         }

@@ -148,7 +148,7 @@ internal fun Dock(modifier: Modifier = Modifier, content: @Composable ColumnScop
         modifier
             .background(hudShade(0.55f), RoundedCornerShape(22.dp))
             .border(1.dp, hudInk.copy(alpha = 0.10f), RoundedCornerShape(22.dp))
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 8.dp),
         content = content,
     )
 }
