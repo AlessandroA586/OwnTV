@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import com.google.zxing.BarcodeFormat
@@ -674,7 +675,7 @@ private fun PhoneCategoryDialog(
                         )
                         Text(
                             server.pin,
-                            style = tv.own.owntv.ui.theme.stageText(30, 800, 0.4.em),
+                            style = tv.own.owntv.ui.theme.stageText(30, 800, 0.4f.em),
                             color = tv.own.owntv.ui.theme.stageAccent.accent,
                         )
                     }
