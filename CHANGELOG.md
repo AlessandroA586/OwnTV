@@ -7,6 +7,12 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.2.3 — 2026-12-08
+
+### ✨ New features
+- **🎨 Redesigned player HUD: clock moved to top-right, LIVE badge in top bar, and slimmer bottom dock**
+- **🔄 In-app updater and About repository pointed to AlessandroA586/OwnTV**
+
 ## v5.2.2 — 2026-11-09
 
 ### ✨ New features
