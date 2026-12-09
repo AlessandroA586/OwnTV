@@ -564,10 +564,16 @@ private fun PhoneCategoryDialog(
     val scope = rememberCoroutineScope()
     val latestRows = remember { mutableStateOf(rows) }
     LaunchedEffect(rows) { latestRows.value = rows }
+    val saveLabel = stringResource(R.string.customize_phone_server_save)
+    val offLabel = stringResource(R.string.customize_phone_server_off)
+    val onLabel = stringResource(R.string.customize_phone_server_on)
 
-    val server = remember {
+    val server = remember(scope, saveLabel, offLabel, onLabel) {
         PhoneCategoryServer(
             scope = scope,
+            saveLabel = saveLabel,
+            offLabel = offLabel,
+            onLabel = onLabel,
             getCategories = {
                 latestRows.value.map { r ->
                     PhoneCategoryDto(key = r.key, title = r.displayName, hidden = r.hidden)

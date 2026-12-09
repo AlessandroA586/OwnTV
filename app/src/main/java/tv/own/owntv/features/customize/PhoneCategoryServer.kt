@@ -24,6 +24,9 @@ data class PhoneCategoryDto(
 class PhoneCategoryServer(
     private val scope: CoroutineScope,
     private val port: Int = 8765,
+    private val saveLabel: String,
+    private val offLabel: String,
+    private val onLabel: String,
     private val getCategories: () -> List<PhoneCategoryDto>,
     private val onToggleHidden: (key: String, hidden: Boolean) -> Unit,
     private val onRename: (key: String, newName: String?) -> Unit,
@@ -175,10 +178,11 @@ class PhoneCategoryServer(
             .btn-save{background:#3b82f6;color:#fff}
           </style>
         </head>
-        <body>
+        <body data-save-label="${escapeHtml(saveLabel)}" data-off-label="${escapeHtml(offLabel)}" data-on-label="${escapeHtml(onLabel)}">
           <div id="list"></div>
           <script>
             async function loadCats(){
+              const labels = document.body.dataset;
               const res = await fetch('/api/categories');
               const data = await res.json();
               const root = document.getElementById('list');
@@ -193,14 +197,14 @@ class PhoneCategoryServer(
                 inp.value = c.title;
                 const saveBtn = document.createElement('button');
                 saveBtn.className = 'btn-save';
-                saveBtn.textContent = 'OK';
+                saveBtn.textContent = labels.saveLabel;
                 saveBtn.onclick = async () => {
                   await fetch('/api/rename?key=' + encodeURIComponent(c.key) + '&name=' + encodeURIComponent(inp.value), {method:'POST'});
                   loadCats();
                 };
                 const visBtn = document.createElement('button');
                 visBtn.className = c.hidden ? 'btn-show' : 'btn-hide';
-                visBtn.textContent = c.hidden ? 'OFF' : 'ON';
+                visBtn.textContent = c.hidden ? labels.offLabel : labels.onLabel;
                 visBtn.onclick = async () => {
                   await fetch('/api/toggle?key=' + encodeURIComponent(c.key) + '&hidden=' + (!c.hidden), {method:'POST'});
                   loadCats();
