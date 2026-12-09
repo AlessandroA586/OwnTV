@@ -331,6 +331,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           name: OwnTV ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             dist/${{ env.APK_OUT }}
             dist/OwnTV.apk
