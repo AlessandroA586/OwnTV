@@ -13,6 +13,11 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      prerelease_tag:
+        description: Leave blank to build an APK without publishing; set a beta tag only to mark an existing release as a prerelease
+        required: false
+        type: string
 
 permissions:
   contents: write   # required so tag builds can create a Release
@@ -87,7 +92,7 @@ jobs:
   # kept building. This job is the gate: if it is red, no APK is produced and no release is cut.
   check:
     # Core pin bumps carry no application code — verify-pin above covers them instead.
-    if: ${{ !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'bump/core-')) }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.prerelease_tag == '') && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'bump/core-')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -135,7 +140,7 @@ jobs:
   build:
     needs: check
     # PRs get the check job only — no APK, no release. Unchanged from ac33c65.
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && inputs.prerelease_tag == ''
     runs-on: ubuntu-latest
     env:
       IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
@@ -166,9 +171,14 @@ jobs:
         id: ver
         run: |
           if [ "$IS_TAG" = "true" ]; then
-            NAME="${GITHUB_REF_NAME#v}"                 # tag v1.2.0 -> 1.2.0
-            IFS='.' read -r MA MI PA <<< "$NAME"
-            CODE=$(( ${MA:-0} * 10000 + ${MI:-0} * 100 + ${PA:-0} ))   # 1.2.0 -> 10200
+            NAME="${GITHUB_REF_NAME#v}"                 # tag v1.2.0-beta.1 -> 1.2.0-beta.1
+            VERSION="${NAME%%-*}"                       # prerelease tags use the final version's code
+            IFS='.' read -r MA MI PA EXTRA <<< "$VERSION"
+            if [[ ! "$MA" =~ ^[0-9]+$ || ! "$MI" =~ ^[0-9]+$ || ! "$PA" =~ ^[0-9]+$ || -n "$EXTRA" ]]; then
+              echo "::error::Release tag must begin with a numeric major.minor.patch version: $GITHUB_REF_NAME"
+              exit 1
+            fi
+            CODE=$(( 10#$MA * 10000 + 10#$MI * 100 + 10#$PA ))  # 1.2.0 -> 10200
             [ "$CODE" -gt 0 ] || CODE=1
           else
             # Dev (non-tag) builds mirror the local-build fallback in app/build.gradle.kts:
@@ -326,6 +336,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           name: OwnTV ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             dist/${{ env.APK_OUT }}
             dist/OwnTV.apk
@@ -334,3 +345,22 @@ jobs:
           # Must stay false: it appends GitHub's auto commit/PR list under the body, which buries the
           # short in-app notes the updater dialog shows.
           generate_release_notes: false
+
+  mark-prerelease:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease_tag != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mark existing beta release as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.prerelease_tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.-]+$ ]]; then
+            echo "::error::Release tag must be a prerelease version: $RELEASE_TAG"
+            exit 1
+          fi
+          RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .id)
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            --field prerelease=true \
+            --field make_latest=false

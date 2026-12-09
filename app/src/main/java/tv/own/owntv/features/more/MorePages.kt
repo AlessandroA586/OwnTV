@@ -63,7 +63,7 @@ import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
 import tv.own.owntv.core.i18n.SupportedLocales
 import tv.own.owntv.core.model.MediaType
-import tv.own.owntv.core.update.UpdateManager
+import tv.own.owntv.features.update.AppUpdateManager as UpdateManager
 import tv.own.owntv.features.downloads.recordingWhen
 import tv.own.owntv.features.home.ChannelPlate
 import tv.own.owntv.features.home.OnNowCard
@@ -631,6 +631,7 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
     val context = LocalContext.current
     val manager: UpdateManager = koinInject()
     val updateState by manager.state.collectAsStateWithLifecycle()
+    val releaseChannel by manager.releaseChannel.collectAsStateWithLifecycle()
     val checkedAt by vm.lastUpdateCheckAt.collectAsStateWithLifecycle()
     var showUpdate by remember { mutableStateOf(false) }
     val updateFocus = remember { FocusRequester() }
@@ -685,6 +686,33 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
                     Text(stringResource(R.string.more_about_scan), style = stageText(15.5f, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
                 }
             }
+        }
+        Row(
+            Modifier.padding(top = 22.mpx),
+            horizontalArrangement = Arrangement.spacedBy(16.mpx),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(stringResource(R.string.update_channel), style = stageText(17, 700), color = StageColors.Text)
+                Text(
+                    stringResource(R.string.update_channel_description),
+                    style = stageText(14, 500),
+                    color = StageColors.Muted,
+                    modifier = Modifier.padding(top = 3.mpx),
+                )
+            }
+            StageSegmented(
+                options = listOf(stringResource(R.string.update_channel_stable), stringResource(R.string.update_channel_betas)),
+                selected = if (releaseChannel == UpdateManager.ReleaseChannel.STABLE) 0 else 1,
+                onSelect = { index ->
+                    val channel =
+                        if (index == 0) UpdateManager.ReleaseChannel.STABLE else UpdateManager.ReleaseChannel.BETAS
+                    if (channel != releaseChannel) {
+                        manager.setReleaseChannel(channel)
+                        showUpdate = true
+                    }
+                },
+            )
         }
         Row(Modifier.padding(top = 22.mpx), horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
             // The link is for reading: a TV has no browser to open it in.

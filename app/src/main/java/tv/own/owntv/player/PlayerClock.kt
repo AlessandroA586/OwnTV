@@ -99,6 +99,7 @@ private fun ClockRow(
             color = timeColor,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Box(
             Modifier

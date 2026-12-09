@@ -1,17 +1,28 @@
 package tv.own.owntv.features.customize
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -20,57 +31,62 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import kotlinx.coroutines.launch
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.koin.androidx.compose.koinViewModel
 import androidx.tv.material3.Text
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
-import tv.own.owntv.ui.theme.mpx
+import tv.own.owntv.core.customize.MoveKind
+import tv.own.owntv.core.customize.SpanSelector
+import tv.own.owntv.core.database.entity.ContentOrderEntity
+import tv.own.owntv.core.model.MediaType
+import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.features.profiles.PinDialog
+import tv.own.owntv.features.settings.PickerDialog
+import tv.own.owntv.features.settings.SettingHelp
+import tv.own.owntv.features.settings.SettingValue
+import tv.own.owntv.features.settings.SettingsViewModel
+import tv.own.owntv.features.settings.SpanHelpBlock
+import tv.own.owntv.features.settings.StageAction
+import tv.own.owntv.features.settings.StageActionColumn
 import tv.own.owntv.features.settings.StageFullPage
 import tv.own.owntv.features.settings.StageSettingRow
 import tv.own.owntv.features.settings.StageSettingsHeading
 import tv.own.owntv.features.settings.StageSettingsNote
-import tv.own.owntv.features.settings.SettingValue
-import tv.own.owntv.features.settings.SettingHelp
 import tv.own.owntv.features.settings.settingHints
-import tv.own.owntv.features.settings.StageAction
-import tv.own.owntv.features.settings.StageActionColumn
-import tv.own.owntv.features.settings.SpanHelpBlock
-import tv.own.owntv.core.model.MediaType
-import tv.own.owntv.features.profiles.PinDialog
-import tv.own.owntv.features.settings.PickerDialog
-import tv.own.owntv.features.settings.SettingsViewModel
-import tv.own.owntv.core.settings.SettingsRepository
-import tv.own.owntv.ui.components.chNavPaging
-import tv.own.owntv.ui.components.jumpLazyListTo
 import tv.own.owntv.ui.components.OwnTVIcon
 import tv.own.owntv.ui.components.TextInputDialog
+import tv.own.owntv.ui.components.chNavPaging
+import tv.own.owntv.ui.components.jumpLazyListTo
 import tv.own.owntv.ui.components.trapVerticalFocusExit
-import tv.own.owntv.core.customize.MoveKind
-import tv.own.owntv.core.customize.SpanSelector
+import tv.own.owntv.ui.theme.mpx
 
-/**
- * Settings → Customize Categories & Items: hide / rename / reorder categories per section, and unhide
- * hidden channels, movies and series. Everything is per-profile and survives source re-syncs.
- * Optionally locked behind a PIN (set from this screen's top-right) so hidden items can't be
- * unhidden by someone else — the PIN is asked on every entry.
- */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val vm: CustomizeViewModel = koinViewModel()
     val section by vm.section.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
+    val allCategories by vm.allCategories.collectAsStateWithLifecycle()
     val hiddenChannels by vm.hiddenChannels.collectAsStateWithLifecycle()
     val hideNewCategories by vm.hideNewCategories.collectAsStateWithLifecycle()
     val currentSort by vm.currentSort.collectAsStateWithLifecycle()
@@ -85,20 +101,16 @@ fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var showNewCatPicker by remember { mutableStateOf(false) }
     var showSortPicker by remember { mutableStateOf(false) }
     var showFilterPicker by remember { mutableStateOf(false) }
-    // "…" in the tool row: New categories and the PIN lock.
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showPhoneEditor by remember { mutableStateOf(false) }
     var restoringDefaults by remember { mutableStateOf(false) }
     val restorePlaylist by vm.restorePlaylistName.collectAsStateWithLifecycle()
     val moreFocus = remember { FocusRequester() }
+    val phoneFocus = remember { FocusRequester() }
     val actionsFocus = remember { FocusRequester() }
-    // The category whose Hide button was clicked to close a range — opens the Show/Hide/Cancel prompt.
     var rangeEnd by remember { mutableStateOf<CustomizeCatRow?>(null) }
-    // ＋ New category: name prompt, then the empty combined category appears in the list.
     var creatingCategory by remember { mutableStateOf(false) }
-    // Custom category pending deletion — confirmed in a scrim before anything is removed.
     var deletingCategory by remember { mutableStateOf<CustomizeCatRow?>(null) }
-    // Set/Change/Remove the category lock PIN. Change and Remove first ask for the current one
-    // ([checkingPin]): the screen itself has no lock, and removing the PIN unlocks every category.
     var editingPin by remember { mutableStateOf<PinEdit?>(null) }
     var checkingPin by remember { mutableStateOf<PinEdit?>(null) }
     var firstPin by remember { mutableStateOf("") }
@@ -107,17 +119,14 @@ fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val firstFocus = remember { FocusRequester() }
     val sortFocus = remember { FocusRequester() }
     val filterFocus = remember { FocusRequester() }
-    val newCatPillFocus = remember { FocusRequester() } // "＋ New category" pill — restore target after its name prompt
+    val newCatPillFocus = remember { FocusRequester() }
     var itemsReturnKey by remember { mutableStateOf<String?>(null) }
-    // Opener row for whichever dialog (new-category picker, rename) is open — restored on close so
-    // focus doesn't always jump back to the Live TV section chip.
     var dialogReturn by tv.own.owntv.ui.components.rememberDialogFocusRestore(
-        anyDialogOpen = showNewCatPicker || showSortPicker || showFilterPicker || showMoreMenu || restoringDefaults || renaming != null || creatingCategory ||
+        anyDialogOpen = showNewCatPicker || showSortPicker || showFilterPicker || showMoreMenu ||
+            showPhoneEditor || restoringDefaults || renaming != null || creatingCategory ||
             deletingCategory != null || rangeEnd != null || editingPin != null || checkingPin != null,
     )
 
-    // CH+- key paging for the category list (same as Live/Movies/Series browse). The modifier consumes
-    // the CH keys and moves focus itself, so it can never leak focus out of the list.
     val settingsVm: SettingsViewModel = koinViewModel()
     val chNavEnabled by settingsVm.chNavEnabled.collectAsStateWithLifecycle()
     val chNavUpSkip by settingsVm.chNavUpSkip.collectAsStateWithLifecycle()
@@ -129,11 +138,8 @@ fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     LaunchedEffect(section) {
         listState.scrollToItem(0)
     }
-    // Index (within `rows`) of the category row that currently holds focus — the paging anchor.
     var focusedCatIndex by remember { mutableIntStateOf(0) }
     val rowFocusers = remember { mutableMapOf<String, FocusRequester>() }
-    // LazyColumn items before the category rows (hidden-items header + hidden rows + "Categories"
-    // header) — the offset that maps a category index to its LazyColumn item index.
     val headerOffset = if (hiddenChannels.isNotEmpty()) hiddenChannels.size + 2 else 0
 
     LaunchedEffect(Unit) {
@@ -141,11 +147,6 @@ fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         kotlinx.coroutines.delay(60)
         runCatching { firstFocus.requestFocus() }
     }
-    // Restore focus to the row that opened a dialog (new-category picker / rename / new-category
-    // prompt / delete confirm) when it closes — previously closing either always landed on the Live
-    // TV section chip (firstFocus).
-    // The category list is disposed while its item screen is open. Back recreates the row, so
-    // explicitly return to the same category name instead of letting focus escape to Settings.
     LaunchedEffect(selectedCategory, rows) {
         if (selectedCategory == null) {
             val key = itemsReturnKey ?: return@LaunchedEffect
@@ -161,409 +162,582 @@ fun CustomizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 
-    // While a span selection is in progress, Back cancels the selection instead of leaving the screen.
-    BackHandler { if (rangeAnchorKey != null) vm.cancelRange() else if (selectedCategory != null) vm.closeItems() else onBack() }
+    BackHandler {
+        if (rangeAnchorKey != null) vm.cancelRange()
+        else if (selectedCategory != null) vm.closeItems()
+        else onBack()
+    }
 
-    // Items screen — shown when the user presses OK on a category name. The items screen covers the
-    // full panel including the dialogs, so when it's up, render nothing else.
     if (selectedCategory != null) {
         CustomizeItemsScreen(onBack = { vm.closeItems() }, modifier = modifier)
     } else {
-    // The band, the tool row above the list, categories as rows and the panel with
-    // the focused category's actions and the span help.
-    StageFullPage(
-        parents = listOf(stringResource(R.string.settings_group_content_metadata)),
-        title = stringResource(R.string.settings_customize_title),
-        count = "",
-        onBack = onBack,
-        modifier = modifier,
-        handleBack = false,
-        toolbar = {
-            tv.own.owntv.ui.stage.StageSegmented(
-                options = listOf(stringResource(R.string.settings_live_tv), stringResource(R.string.settings_movies), stringResource(R.string.settings_series)),
-                selected = when (section) { MediaType.LIVE -> 0; MediaType.MOVIE -> 1; else -> 2 },
-                onSelect = { vm.selectSection(listOf(MediaType.LIVE, MediaType.MOVIE, MediaType.SERIES)[it]) },
-                modifier = Modifier.focusRequester(firstFocus),
+        StageFullPage(
+            parents = listOf(stringResource(R.string.settings_group_content_metadata)),
+            title = stringResource(R.string.settings_customize_title),
+            count = "",
+            onBack = onBack,
+            modifier = modifier,
+            handleBack = false,
+            toolbar = {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.mpx),
+                    verticalArrangement = Arrangement.spacedBy(8.mpx),
+                ) {
+                    tv.own.owntv.ui.stage.StageSegmented(
+                        options = listOf(stringResource(R.string.settings_live_tv), stringResource(R.string.settings_movies), stringResource(R.string.settings_series)),
+                        selected = when (section) { MediaType.LIVE -> 0; MediaType.MOVIE -> 1; else -> 2 },
+                        onSelect = { vm.selectSection(listOf(MediaType.LIVE, MediaType.MOVIE, MediaType.SERIES)[it]) },
+                        modifier = Modifier.focusRequester(firstFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
+                        stringResource(R.string.setup_from_phone),
+                        onClick = { dialogReturn = phoneFocus; showPhoneEditor = true },
+                        icon = OwnTVIcon.PHONE,
+                        boxed = true,
+                        modifier = Modifier.focusRequester(phoneFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
+                        stringResource(R.string.settings_customize_sort_button, stringResource(if (currentSort == SettingsRepository.SortMode.PLAYLIST) R.string.content_provider else R.string.settings_sort_alpha)),
+                        onClick = { dialogReturn = sortFocus; showSortPicker = true },
+                        icon = OwnTVIcon.SORT, boxed = true, modifier = Modifier.focusRequester(sortFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
+                        stringResource(
+                            R.string.settings_customize_filter_button,
+                            stringResource(
+                                when (visibilityFilter) {
+                                    CustomizeVisibilityFilter.ALL -> R.string.settings_customize_filter_all
+                                    CustomizeVisibilityFilter.VISIBLE -> R.string.settings_customize_filter_visible
+                                    CustomizeVisibilityFilter.HIDDEN -> R.string.settings_customize_filter_hidden
+                                },
+                            ),
+                        ),
+                        onClick = { dialogReturn = filterFocus; showFilterPicker = true },
+                        icon = OwnTVIcon.EYE_OFF, boxed = true, modifier = Modifier.focusRequester(filterFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
+                        stringResource(R.string.settings_customize_new_category),
+                        onClick = { dialogReturn = newCatPillFocus; creatingCategory = true },
+                        boxed = true, modifier = Modifier.focusRequester(newCatPillFocus),
+                    )
+                    tv.own.owntv.ui.stage.StageTool(
+                        null, onClick = { dialogReturn = moreFocus; showMoreMenu = true },
+                        icon = OwnTVIcon.MORE, boxed = true, modifier = Modifier.focusRequester(moreFocus),
+                    )
+                }
+            },
+            list = { pos ->
+                Column(pos) {
+                    if (rangeAnchorKey != null) {
+                        StageSettingRow(
+                            icon = OwnTVIcon.LAYERS,
+                            title = when {
+                                rangeMode == SpanSelector.Mode.HIDE -> stringResource(R.string.settings_customize_range_hide_start)
+                                rangeMode == SpanSelector.Mode.RENAME -> stringResource(R.string.settings_customize_range_rename_start)
+                                rangeEndKey == null -> stringResource(R.string.settings_customize_range_move_start)
+                                else -> pluralStringResource(R.plurals.settings_customize_range_selected, rangeSelectedKeys.size, rangeSelectedKeys.size)
+                            },
+                            desc = null,
+                            value = SettingValue.Action(stringResource(R.string.common_cancel)),
+                            onClick = { vm.cancelRange() },
+                            marked = true,
+                        )
+                        Spacer(Modifier.height(6.mpx))
+                    }
+                    LazyColumn(
+                        state = listState,
+                        verticalArrangement = Arrangement.spacedBy(6.mpx),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.mpx),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .trapVerticalFocusExit()
+                            .onFocusChanged { listPaneFocused = it.hasFocus }
+                            .chNavPaging(
+                                enabled = chNavEnabled,
+                                upSkip = chNavUpSkip,
+                                downSkip = chNavDownSkip,
+                                isFocused = { listPaneFocused },
+                                lastIndex = { rows.lastIndex },
+                                currentTargetIndex = { focusedCatIndex },
+                                onJumpToIndex = { idx ->
+                                    scope.jumpLazyListTo(listState, headerOffset + idx) {
+                                        rows.getOrNull(idx)?.let { rowFocusers[it.key] }?.let { runCatching { it.requestFocus() } }
+                                    }
+                                },
+                            ),
+                    ) {
+                        if (hiddenChannels.isNotEmpty()) {
+                            item {
+                                StageSettingsHeading(
+                                    stringResource(
+                                        when (section) {
+                                            MediaType.LIVE -> R.string.settings_customize_hidden_channels
+                                            MediaType.MOVIE -> R.string.settings_customize_hidden_movies
+                                            else -> R.string.settings_customize_hidden_series
+                                        },
+                                    ),
+                                    hiddenChannels.size, first = true,
+                                )
+                            }
+                            itemsIndexed(
+                                hiddenChannels.entries.sortedBy { it.value.lowercase() },
+                                key = { _, entry -> "hid:${entry.key}" },
+                            ) { hiddenIndex, (key, label) ->
+                                val unhide = stringResource(R.string.settings_customize_unhide)
+                                StageSettingRow(
+                                    icon = OwnTVIcon.EYE_OFF,
+                                    title = label.ifBlank { key },
+                                    desc = null,
+                                    value = SettingValue.Action(unhide),
+                                    onClick = { vm.unhideChannel(key) },
+                                    help = SettingHelp(label.ifBlank { key }, stringResource(R.string.settings_customize_unhide_description), hints = settingHints(SettingValue.Action(unhide), pinnable = false)),
+                                    modifier = if (hiddenIndex == 0) Modifier.upTo(firstFocus) else Modifier,
+                                )
+                            }
+                        }
+                        item { StageSettingsHeading(stringResource(R.string.settings_customize_categories), rows.size, first = hiddenChannels.isEmpty()) }
+
+                        if (rows.isEmpty()) {
+                            item { StageSettingsNote(stringResource(R.string.settings_customize_empty), null) }
+                        }
+                        itemsIndexed(rows, key = { _, r -> r.key }) { index, row ->
+                            val inMoveRange = rangeAnchorKey != null && rangeMode == SpanSelector.Mode.MOVE
+                            val inRenameRange = rangeAnchorKey != null && rangeMode == SpanSelector.Mode.RENAME
+                            val isInSpan = row.key in rangeSelectedKeys || renaming?.key == row.key || deletingCategory?.key == row.key
+                            CategoryRow(
+                                row = row,
+                                inRangeMode = rangeAnchorKey != null && rangeMode == SpanSelector.Mode.HIDE,
+                                inRenameRange = inRenameRange,
+                                isInSpan = isInSpan,
+                                focusRequester = remember(row.key) { rowFocusers.getOrPut(row.key) { FocusRequester() } },
+                                upFocusRequester = firstFocus.takeIf { index == 0 && hiddenChannels.isEmpty() },
+                                actionsFocus = actionsFocus,
+                                keepPanel = index == focusedCatIndex,
+                                onRowFocused = { focusedCatIndex = index },
+                                onMoveUp = { if (inMoveRange) vm.moveRange(row, MoveKind.UP) else vm.move(row, up = true) },
+                                onMoveDown = { if (inMoveRange) vm.moveRange(row, MoveKind.DOWN) else vm.move(row, up = false) },
+                                onMoveTop = { if (inMoveRange) vm.moveRange(row, MoveKind.TOP) else vm.moveToEdge(row, top = true) },
+                                onMoveBottom = { if (inMoveRange) vm.moveRange(row, MoveKind.BOTTOM) else vm.moveToEdge(row, top = false) },
+                                onMoveLongPress = { dialogReturn = rowFocusers[row.key]; vm.beginMoveRange(row) },
+                                onRename = { dialogReturn = rowFocusers[row.key]; renaming = row },
+                                onRenameLongPress = { dialogReturn = rowFocusers[row.key]; vm.beginRenameRange(row) },
+                                onPickRenameEnd = {
+                                    if (row.key == rangeAnchorKey) {
+                                        vm.cancelRange()
+                                    } else {
+                                        dialogReturn = rowFocusers[row.key]
+                                        if (vm.finishRenameRange(row) == null) renaming = row
+                                    }
+                                },
+                                onToggleHidden = { vm.setCategoryHidden(row, !row.hidden) },
+                                onHideLongPress = { dialogReturn = rowFocusers[row.key]; vm.beginRange(row) },
+                                onPickRangeEnd = {
+                                    if (row.key == rangeAnchorKey) vm.cancelRange()
+                                    else {
+                                        dialogReturn = rowFocusers[row.key]
+                                        rangeEnd = row
+                                    }
+                                },
+                                onOpenItems = { itemsReturnKey = row.key; vm.openItems(row) },
+                            )
+                        }
+                    }
+                }
+            },
+        )
+
+        if (showPhoneEditor) {
+            PhoneCategoryDialog(
+                rows = allCategories,
+                onToggleHidden = { key, hidden ->
+                    allCategories.firstOrNull { it.key == key }?.let { vm.setCategoryHiddenFromPhone(it, hidden) }
+                },
+                onRename = { key, newName ->
+                    allCategories.firstOrNull { it.key == key }?.let { vm.renameCategoryFromPhone(it, newName) }
+                },
+                onSetAllHidden = vm::setAllCategoriesHiddenFromPhone,
+                onMove = vm::moveCategoryFromPhone,
+                onDismiss = { showPhoneEditor = false },
             )
-            Spacer(Modifier.weight(1f))
-            tv.own.owntv.ui.stage.StageTool(
-                stringResource(R.string.settings_customize_sort_button, stringResource(if (currentSort == SettingsRepository.SortMode.PLAYLIST) R.string.content_provider else R.string.settings_sort_alpha)),
-                onClick = { dialogReturn = sortFocus; showSortPicker = true },
-                icon = OwnTVIcon.SORT, boxed = true, modifier = Modifier.focusRequester(sortFocus),
+        }
+
+        if (showMoreMenu) {
+            PickerDialog(
+                title = stringResource(R.string.common_nav_more),
+                options = customizeMoreOptions(hideNewCategories, hasPin = pinLock.pin != null),
+                selected = "",
+                onSelect = { value ->
+                    showMoreMenu = false
+                    when (value) {
+                        "BULK" -> { dialogReturn = moreFocus; vm.bulkRenameAll(autocleanup = false) }
+                        "BULK_CLEANUP" -> { dialogReturn = moreFocus; vm.bulkRenameAll(autocleanup = true) }
+                        "NEW" -> showNewCatPicker = true
+                        "PIN_SET" -> {
+                            firstPin = ""; confirmPinStage = false; pinMismatch = false
+                            editingPin = PinEdit.SET
+                        }
+                        "PIN_CHANGE" -> checkingPin = PinEdit.CHANGE
+                        "PIN_REMOVE" -> checkingPin = PinEdit.REMOVE
+                        CustomizeOption.RESTORE.name -> restoringDefaults = true
+                    }
+                },
+                onDismiss = { showMoreMenu = false },
             )
-            tv.own.owntv.ui.stage.StageTool(
-                stringResource(
-                    R.string.settings_customize_filter_button,
+        }
+
+        if (showNewCatPicker) {
+            PickerDialog(
+                title = stringResource(R.string.settings_customize_new_category_behavior),
+                options = listOf(
+                    "SHOW" to stringResource(R.string.settings_customize_behavior_show),
+                    "HIDE" to stringResource(R.string.settings_customize_behavior_hide),
+                ),
+                selected = if (hideNewCategories) "HIDE" else "SHOW",
+                onSelect = { value -> vm.setHideNewCategories(value == "HIDE"); showNewCatPicker = false },
+                onDismiss = { showNewCatPicker = false },
+            )
+        }
+
+        if (showSortPicker) {
+            PickerDialog(
+                title = stringResource(R.string.settings_customize_sort_categories),
+                options = listOf(
+                    "PLAYLIST" to stringResource(R.string.content_provider),
+                    "ALPHA" to stringResource(R.string.settings_sort_alpha),
+                ),
+                selected = currentSort.name,
+                onSelect = { value ->
+                    val mode = runCatching { SettingsRepository.SortMode.valueOf(value) }.getOrNull()
+                    if (mode != null) vm.setSort(mode)
+                    showSortPicker = false
+                },
+                onDismiss = { showSortPicker = false },
+            )
+        }
+
+        if (showFilterPicker) {
+            PickerDialog(
+                title = stringResource(R.string.settings_customize_filter_title),
+                options = listOf(
+                    CustomizeVisibilityFilter.ALL.name to stringResource(R.string.settings_customize_filter_all),
+                    CustomizeVisibilityFilter.VISIBLE.name to stringResource(R.string.settings_customize_filter_visible),
+                    CustomizeVisibilityFilter.HIDDEN.name to stringResource(R.string.settings_customize_filter_hidden),
+                ),
+                selected = visibilityFilter.name,
+                onSelect = { value ->
+                    CustomizeVisibilityFilter.entries.firstOrNull { it.name == value }
+                        ?.let(vm::setVisibilityFilter)
+                    scope.launch { listState.scrollToItem(0) }
+                    showFilterPicker = false
+                },
+                onDismiss = { showFilterPicker = false },
+            )
+        }
+
+        if (restoringDefaults) {
+            PinConfirmDialog(
+                title = stringResource(
+                    R.string.settings_customize_restore_defaults_title,
                     stringResource(
-                        when (visibilityFilter) {
-                            CustomizeVisibilityFilter.ALL -> R.string.settings_customize_filter_all
-                            CustomizeVisibilityFilter.VISIBLE -> R.string.settings_customize_filter_visible
-                            CustomizeVisibilityFilter.HIDDEN -> R.string.settings_customize_filter_hidden
+                        when (section) {
+                            MediaType.LIVE -> R.string.settings_live_tv
+                            MediaType.MOVIE -> R.string.settings_movies
+                            else -> R.string.settings_series
                         },
                     ),
+                    restorePlaylist ?: stringResource(R.string.content_all_playlists),
                 ),
-                onClick = { dialogReturn = filterFocus; showFilterPicker = true },
-                icon = OwnTVIcon.EYE_OFF, boxed = true, modifier = Modifier.focusRequester(filterFocus),
+                message = stringResource(R.string.settings_customize_restore_defaults_description),
+                confirmLabel = stringResource(R.string.common_reset),
+                onConfirm = { vm.restoreSectionDefaults(); restoringDefaults = false },
+                onDismiss = { restoringDefaults = false },
             )
-            // ＋ New category: an empty combined category; items are moved into it from the
-            // browse context menus or a category's items.
-            tv.own.owntv.ui.stage.StageTool(
-                stringResource(R.string.settings_customize_new_category),
-                onClick = { dialogReturn = newCatPillFocus; creatingCategory = true },
-                boxed = true, modifier = Modifier.focusRequester(newCatPillFocus),
-            )
-            tv.own.owntv.ui.stage.StageTool(
-                null, onClick = { dialogReturn = moreFocus; showMoreMenu = true },
-                icon = OwnTVIcon.MORE, boxed = true, modifier = Modifier.focusRequester(moreFocus),
-            )
-        },
-        list = { pos ->
-            Column(pos) {
-                if (rangeAnchorKey != null) {
-                    StageSettingRow(
-                        icon = OwnTVIcon.LAYERS,
-                        title = when {
-                            rangeMode == SpanSelector.Mode.HIDE -> stringResource(R.string.settings_customize_range_hide_start)
-                            rangeMode == SpanSelector.Mode.RENAME -> stringResource(R.string.settings_customize_range_rename_start)
-                            rangeEndKey == null -> stringResource(R.string.settings_customize_range_move_start)
-                            else -> pluralStringResource(R.plurals.settings_customize_range_selected, rangeSelectedKeys.size, rangeSelectedKeys.size)
-                        },
-                        desc = null,
-                        value = SettingValue.Action(stringResource(R.string.common_cancel)),
-                        onClick = { vm.cancelRange() },
-                        marked = true,
-                    )
-                    Spacer(Modifier.height(6.mpx))
-                }
-                LazyColumn(
-                    state = listState,
-                    verticalArrangement = Arrangement.spacedBy(6.mpx),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.mpx),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        // Pin vertical focus inside the category list: a held Up/Down that outruns the lazy
-                        // composition would otherwise escape to the tool row / rail. Every browse list uses this trap.
-                        .trapVerticalFocusExit()
-                        .onFocusChanged { listPaneFocused = it.hasFocus }
-                        .chNavPaging(
-                            enabled = chNavEnabled,
-                            upSkip = chNavUpSkip,
-                            downSkip = chNavDownSkip,
-                            isFocused = { listPaneFocused },
-                            lastIndex = { rows.lastIndex },
-                            currentTargetIndex = { focusedCatIndex },
-                            onJumpToIndex = { idx ->
-                                scope.jumpLazyListTo(listState, headerOffset + idx) {
-                                    rows.getOrNull(idx)?.let { rowFocusers[it.key] }?.let { runCatching { it.requestFocus() } }
-                                }
-                            },
-                        ),
-                ) {
-                    // Hidden items of this section first (hidden via each section's long-press menu) — kept on
-                    // top so they're findable even when a provider has hundreds of categories below.
-                    if (hiddenChannels.isNotEmpty()) {
-                        item {
-                            StageSettingsHeading(
-                                stringResource(
-                                    when (section) {
-                                        MediaType.LIVE -> R.string.settings_customize_hidden_channels
-                                        MediaType.MOVIE -> R.string.settings_customize_hidden_movies
-                                        else -> R.string.settings_customize_hidden_series
-                                    },
-                                ),
-                                hiddenChannels.size, first = true,
-                            )
-                        }
-                        itemsIndexed(
-                            hiddenChannels.entries.sortedBy { it.value.lowercase() },
-                            key = { _, entry -> "hid:${entry.key}" },
-                        ) { hiddenIndex, (key, label) ->
-                            val unhide = stringResource(R.string.settings_customize_unhide)
-                            StageSettingRow(
-                                icon = OwnTVIcon.EYE_OFF,
-                                title = label.ifBlank { key },
-                                desc = null,
-                                value = SettingValue.Action(unhide),
-                                onClick = { vm.unhideChannel(key) },
-                                help = SettingHelp(label.ifBlank { key }, stringResource(R.string.settings_customize_unhide_description), hints = settingHints(SettingValue.Action(unhide), pinnable = false)),
-                                modifier = if (hiddenIndex == 0) Modifier.upTo(firstFocus) else Modifier,
-                            )
-                        }
-                    }
-                    item { StageSettingsHeading(stringResource(R.string.settings_customize_categories), rows.size, first = hiddenChannels.isEmpty()) }
+        }
 
-                    if (rows.isEmpty()) {
-                        item { StageSettingsNote(stringResource(R.string.settings_customize_empty), null) }
-                    }
-                    itemsIndexed(rows, key = { _, r -> r.key }) { index, row ->
-                        val inMoveRange = rangeAnchorKey != null && rangeMode == SpanSelector.Mode.MOVE
-                        val inRenameRange = rangeAnchorKey != null && rangeMode == SpanSelector.Mode.RENAME
-                        val isInSpan = row.key in rangeSelectedKeys || renaming?.key == row.key || deletingCategory?.key == row.key
-                        CategoryRow(
-                            row = row,
-                            inRangeMode = rangeAnchorKey != null && rangeMode == SpanSelector.Mode.HIDE,
-                            inRenameRange = inRenameRange,
-                            isInSpan = isInSpan,
-                            focusRequester = remember(row.key) { rowFocusers.getOrPut(row.key) { FocusRequester() } },
-                            upFocusRequester = firstFocus.takeIf { index == 0 && hiddenChannels.isEmpty() },
-                            actionsFocus = actionsFocus,
-                            keepPanel = index == focusedCatIndex,
-                            onRowFocused = { focusedCatIndex = index },
-                            // While a move span is active every arrow acts on the whole block, not this row.
-                            onMoveUp = { if (inMoveRange) vm.moveRange(row, MoveKind.UP) else vm.move(row, up = true) },
-                            onMoveDown = { if (inMoveRange) vm.moveRange(row, MoveKind.DOWN) else vm.move(row, up = false) },
-                            onMoveTop = { if (inMoveRange) vm.moveRange(row, MoveKind.TOP) else vm.moveToEdge(row, top = true) },
-                            onMoveBottom = { if (inMoveRange) vm.moveRange(row, MoveKind.BOTTOM) else vm.moveToEdge(row, top = false) },
-                            onMoveLongPress = { dialogReturn = rowFocusers[row.key]; vm.beginMoveRange(row) },
-                            // Long-press Rename anchors a rename span; while one is active, pressing Rename on
-                            // a second row opens the bulk rename flow over the whole span. On the anchor row
-                            // itself it cancels, mirroring the Show/Hide span behavior.
-                            onRename = { dialogReturn = rowFocusers[row.key]; renaming = row },
-                            onRenameLongPress = { dialogReturn = rowFocusers[row.key]; vm.beginRenameRange(row) },
-                            onPickRenameEnd = {
-                                if (row.key == rangeAnchorKey) {
-                                    vm.cancelRange()
-                                } else {
-                                    dialogReturn = rowFocusers[row.key]
-                                    // No active span (anchor vanished?) — fall back to the single rename.
-                                    if (vm.finishRenameRange(row) == null) renaming = row
-                                }
-                            },
-                            onToggleHidden = { vm.setCategoryHidden(row, !row.hidden) },
-                            onHideLongPress = { dialogReturn = rowFocusers[row.key]; vm.beginRange(row) },
-                            onPickRangeEnd = {
-                                if (row.key == rangeAnchorKey) vm.cancelRange()
-                                else {
-                                    dialogReturn = rowFocusers[row.key]
-                                    rangeEnd = row
-                                }
-                            },
-                            onOpenItems = { itemsReturnKey = row.key; vm.openItems(row) },
-                        )
-                    }
-                }
-            }
-        },
-    )
-
-    if (showMoreMenu) {
-        PickerDialog(
-            title = stringResource(R.string.common_nav_more),
-            options = customizeMoreOptions(hideNewCategories, hasPin = pinLock.pin != null),
-            selected = "",
-            onSelect = { value ->
-                showMoreMenu = false
-                when (value) {
-                    "BULK" -> { dialogReturn = moreFocus; vm.bulkRenameAll(autocleanup = false) }
-                    "BULK_CLEANUP" -> { dialogReturn = moreFocus; vm.bulkRenameAll(autocleanup = true) }
-                    "NEW" -> showNewCatPicker = true
-                    "PIN_SET" -> {
-                        firstPin = ""; confirmPinStage = false; pinMismatch = false
-                        editingPin = PinEdit.SET
-                    }
-                    "PIN_CHANGE" -> checkingPin = PinEdit.CHANGE
-                    "PIN_REMOVE" -> checkingPin = PinEdit.REMOVE
-                    CustomizeOption.RESTORE.name -> restoringDefaults = true
-                }
-            },
-            onDismiss = { showMoreMenu = false },
-        )
-    }
-
-    if (showNewCatPicker) {
-        PickerDialog(
-            title = stringResource(R.string.settings_customize_new_category_behavior),
-            options = listOf(
-                "SHOW" to stringResource(R.string.settings_customize_behavior_show),
-                "HIDE" to stringResource(R.string.settings_customize_behavior_hide),
-            ),
-            selected = if (hideNewCategories) "HIDE" else "SHOW",
-            onSelect = { value -> vm.setHideNewCategories(value == "HIDE"); showNewCatPicker = false },
-            onDismiss = { showNewCatPicker = false },
-        )
-    }
-
-    if (showSortPicker) {
-        PickerDialog(
-            title = stringResource(R.string.settings_customize_sort_categories),
-            options = listOf(
-                "PLAYLIST" to stringResource(R.string.content_provider),
-                "ALPHA" to stringResource(R.string.settings_sort_alpha),
-            ),
-            selected = currentSort.name,
-            onSelect = { value ->
-                val mode = runCatching { SettingsRepository.SortMode.valueOf(value) }.getOrNull()
-                if (mode != null) vm.setSort(mode)
-                showSortPicker = false
-            },
-            onDismiss = { showSortPicker = false },
-        )
-    }
-
-    if (showFilterPicker) {
-        PickerDialog(
-            title = stringResource(R.string.settings_customize_filter_title),
-            options = listOf(
-                CustomizeVisibilityFilter.ALL.name to stringResource(R.string.settings_customize_filter_all),
-                CustomizeVisibilityFilter.VISIBLE.name to stringResource(R.string.settings_customize_filter_visible),
-                CustomizeVisibilityFilter.HIDDEN.name to stringResource(R.string.settings_customize_filter_hidden),
-            ),
-            selected = visibilityFilter.name,
-            onSelect = { value ->
-                CustomizeVisibilityFilter.entries.firstOrNull { it.name == value }
-                    ?.let(vm::setVisibilityFilter)
-                scope.launch { listState.scrollToItem(0) }
-                showFilterPicker = false
-            },
-            onDismiss = { showFilterPicker = false },
-        )
-    }
-
-    // Custom category pending deletion (opened from the rename dialog's Delete) — confirmed first.
-    // It must never touch content.
-    if (restoringDefaults) {
-        PinConfirmDialog(
-            title = stringResource(
-                R.string.settings_customize_restore_defaults_title,
-                stringResource(
-                    when (section) {
-                        MediaType.LIVE -> R.string.settings_live_tv
-                        MediaType.MOVIE -> R.string.settings_movies
-                        else -> R.string.settings_series
-                    },
-                ),
-                restorePlaylist ?: stringResource(R.string.content_all_playlists),
-            ),
-            message = stringResource(R.string.settings_customize_restore_defaults_description),
-            confirmLabel = stringResource(R.string.common_reset),
-            onConfirm = { vm.restoreSectionDefaults(); restoringDefaults = false },
-            onDismiss = { restoringDefaults = false },
-        )
-    }
-
-    deletingCategory?.let { row ->
-        PinConfirmDialog(
-            title = stringResource(R.string.settings_customize_delete_category, row.displayName),
-            message = stringResource(R.string.settings_customize_delete_category_description),
-            confirmLabel = stringResource(R.string.common_delete),
-            onConfirm = {
-                vm.deleteCustomCategory(row)
-                deletingCategory = null
-                renaming = null
-            },
-            onDismiss = { deletingCategory = null },
-        )
-    }
-
-    renaming?.let { row ->
-        val isCustom = row.categoryId == null
-        TextInputDialog(
-            title = stringResource(if (isCustom) R.string.settings_customize_rename_or_delete_category else R.string.settings_customize_rename_category),
-            initial = row.displayName,
-            hint = stringResource(R.string.settings_customize_rename_hint, row.originalName),
-            onConfirm = { vm.renameCategory(row, it.takeIf { t -> t.isNotBlank() }); renaming = null },
-            onDismiss = { renaming = null },
-            // Custom combined categories can be deleted from their own rename dialog;
-            // the confirm scrim above runs before anything is removed.
-            onDelete = if (isCustom) { { deletingCategory = row; renaming = null } } else null,
-        )
-    }
-
-    // ＋ New category: name the empty combined category, then it appears in the list.
-    if (creatingCategory) {
-        TextInputDialog(
-            title = stringResource(R.string.settings_customize_new_category_title),
-            hint = stringResource(R.string.settings_customize_new_category_description),
-            confirmLabel = stringResource(R.string.common_create),
-            allowBlank = false,
-            onConfirm = { vm.createCustomCategory(it); creatingCategory = false },
-            onDismiss = { creatingCategory = false },
-        )
-    }
-
-    rangeEnd?.let { row ->
-        val count = vm.keysInRange(row)?.size ?: 0
-        RangeHideDialog(
-            count = count,
-            onHide = { vm.applyRange(row, hidden = true); rangeEnd = null },
-            onShow = { vm.applyRange(row, hidden = false); rangeEnd = null },
-            onDismiss = { vm.cancelRange(); rangeEnd = null },
-        )
-    }
-
-    // Bulk rename: choice popup, rule builder, review, restore-confirm, refusal.
-    // Its popups restore D-pad focus to the row that opened the flow when the whole flow closes.
-    BulkRenameFlow(vm.bulk, returnFocus = dialogReturn)
-
-    checkingPin?.let { next ->
-        val current = pinLock.pin
-        if (current == null) {
-            checkingPin = null
-        } else {
-            tv.own.owntv.features.profiles.PinPrompt(
-                pin = current,
-                door = tv.own.owntv.core.categorylock.PinDoor.CATEGORY,
-                onUnlock = {
-                    checkingPin = null
-                    firstPin = ""; confirmPinStage = false; pinMismatch = false
-                    editingPin = next
+        deletingCategory?.let { row ->
+            PinConfirmDialog(
+                title = stringResource(R.string.settings_customize_delete_category, row.displayName),
+                message = stringResource(R.string.settings_customize_delete_category_description),
+                confirmLabel = stringResource(R.string.common_delete),
+                onConfirm = {
+                    vm.deleteCustomCategory(row)
+                    deletingCategory = null
+                    renaming = null
                 },
-                onDismiss = { checkingPin = null },
+                onDismiss = { deletingCategory = null },
             )
         }
-    }
 
-    editingPin?.let { mode ->
-        when (mode) {
-            PinEdit.REMOVE -> PinConfirmDialog(
-                title = stringResource(R.string.settings_customize_remove_pin_title),
-                message = stringResource(R.string.settings_customize_remove_pin_locks),
-                confirmLabel = stringResource(R.string.settings_customize_remove),
-                onConfirm = { vm.setPin(null); editingPin = null },
-                onDismiss = { editingPin = null },
+        renaming?.let { row ->
+            val isCustom = row.categoryId == null
+            TextInputDialog(
+                title = stringResource(if (isCustom) R.string.settings_customize_rename_or_delete_category else R.string.settings_customize_rename_category),
+                initial = row.displayName,
+                hint = stringResource(R.string.settings_customize_rename_hint, row.originalName),
+                onConfirm = { vm.renameCategory(row, it.takeIf { t -> t.isNotBlank() }); renaming = null },
+                onDismiss = { renaming = null },
+                onDelete = if (isCustom) { { deletingCategory = row; renaming = null } } else null,
             )
-            // SET and CHANGE are the same flow (enter a new PIN, then confirm); CHANGE has already
-            // checked the current PIN.
-            PinEdit.SET, PinEdit.CHANGE -> {
-                if (confirmPinStage) {
-                    key("confirm", pinMismatch) {
-                        PinDialog(
-                            title = stringResource(if (pinMismatch) R.string.settings_customize_pin_mismatch else R.string.settings_customize_confirm_pin),
-                            onSubmit = { entered ->
-                                if (entered == firstPin) {
-                                    vm.setPin(entered); editingPin = null
-                                } else {
-                                    pinMismatch = true
-                                }
-                            },
-                            onDismiss = { editingPin = null },
-                            compact = true,
-                        )
-                    }
-                } else {
-                    key("first") {
-                        PinDialog(
-                            title = stringResource(R.string.settings_customize_new_pin),
-                            onSubmit = { entered ->
-                                firstPin = entered
-                                confirmPinStage = true
-                                pinMismatch = false
-                            },
-                            onDismiss = { editingPin = null },
-                            compact = true,
-                        )
+        }
+
+        if (creatingCategory) {
+            TextInputDialog(
+                title = stringResource(R.string.settings_customize_new_category_title),
+                hint = stringResource(R.string.settings_customize_new_category_description),
+                confirmLabel = stringResource(R.string.common_create),
+                allowBlank = false,
+                onConfirm = { vm.createCustomCategory(it); creatingCategory = false },
+                onDismiss = { creatingCategory = false },
+            )
+        }
+
+        rangeEnd?.let { row ->
+            val count = vm.keysInRange(row)?.size ?: 0
+            RangeHideDialog(
+                count = count,
+                onHide = { vm.applyRange(row, hidden = true); rangeEnd = null },
+                onShow = { vm.applyRange(row, hidden = false); rangeEnd = null },
+                onDismiss = { vm.cancelRange(); rangeEnd = null },
+            )
+        }
+
+        BulkRenameFlow(vm.bulk, returnFocus = dialogReturn)
+
+        checkingPin?.let { next ->
+            val current = pinLock.pin
+            if (current == null) {
+                checkingPin = null
+            } else {
+                tv.own.owntv.features.profiles.PinPrompt(
+                    pin = current,
+                    door = tv.own.owntv.core.categorylock.PinDoor.CATEGORY,
+                    onUnlock = {
+                        checkingPin = null
+                        firstPin = ""; confirmPinStage = false; pinMismatch = false
+                        editingPin = next
+                    },
+                    onDismiss = { checkingPin = null },
+                )
+            }
+        }
+
+        editingPin?.let { mode ->
+            when (mode) {
+                PinEdit.REMOVE -> PinConfirmDialog(
+                    title = stringResource(R.string.settings_customize_remove_pin_title),
+                    message = stringResource(R.string.settings_customize_remove_pin_locks),
+                    confirmLabel = stringResource(R.string.settings_customize_remove),
+                    onConfirm = { vm.setPin(null); editingPin = null },
+                    onDismiss = { editingPin = null },
+                )
+                PinEdit.SET, PinEdit.CHANGE -> {
+                    if (confirmPinStage) {
+                        key("confirm", pinMismatch) {
+                            PinDialog(
+                                title = stringResource(if (pinMismatch) R.string.settings_customize_pin_mismatch else R.string.settings_customize_confirm_pin),
+                                onSubmit = { entered ->
+                                    if (entered == firstPin) {
+                                        vm.setPin(entered); editingPin = null
+                                    } else {
+                                        pinMismatch = true
+                                    }
+                                },
+                                onDismiss = { editingPin = null },
+                                compact = true,
+                            )
+                        }
+                    } else {
+                        key("first") {
+                            PinDialog(
+                                title = stringResource(R.string.settings_customize_new_pin),
+                                onSubmit = { entered ->
+                                    firstPin = entered
+                                    confirmPinStage = true
+                                    pinMismatch = false
+                                },
+                                onDismiss = { editingPin = null },
+                                compact = true,
+                            )
+                        }
                     }
                 }
             }
         }
     }
-    } // else (selectedCategory == null)
 }
 
-/**
- * Confirms a range select: hide or show every category in the chosen span (or cancel). [count] is
- * the number of categories the span covers, inclusive.
- */
+@Composable
+private fun PhoneCategoryDialog(
+    rows: List<CustomizeCatRow>,
+    onToggleHidden: suspend (key: String, hidden: Boolean) -> Unit,
+    onRename: suspend (key: String, newName: String?) -> Unit,
+    onSetAllHidden: suspend (hidden: Boolean) -> Unit,
+    onMove: suspend (key: String, kind: MoveKind) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val latestRows = remember { mutableStateOf(rows) }
+    LaunchedEffect(rows) { latestRows.value = rows }
+    val saveLabel = stringResource(R.string.customize_phone_server_save)
+    val authTitle = stringResource(R.string.customize_phone_server_auth_title)
+    val authDescription = stringResource(R.string.customize_phone_server_auth_description)
+    val continueLabel = stringResource(R.string.customize_phone_server_continue)
+    val invalidPinLabel = stringResource(R.string.customize_phone_server_invalid_pin)
+    val lockedLabel = stringResource(R.string.customize_phone_server_locked)
+    val editorTitle = stringResource(R.string.customize_phone_server_editor_title)
+    val editorDescription = stringResource(R.string.customize_phone_server_editor_description)
+    val updateFailedLabel = stringResource(R.string.customize_phone_server_update_failed)
+    val savedLabel = stringResource(R.string.customize_phone_server_saved)
+    val showLabel = stringResource(R.string.customize_phone_server_show)
+    val hideLabel = stringResource(R.string.customize_phone_server_hide)
+    val showAllLabel = stringResource(R.string.customize_phone_server_show_all)
+    val hideAllLabel = stringResource(R.string.customize_phone_server_hide_all)
+    val moveFirstLabel = stringResource(R.string.customize_phone_server_move_first)
+    val moveUpLabel = stringResource(R.string.customize_phone_server_move_up)
+    val moveDownLabel = stringResource(R.string.customize_phone_server_move_down)
+    val moveLastLabel = stringResource(R.string.customize_phone_server_move_last)
+    val moveFirstShortLabel = stringResource(R.string.customize_phone_server_move_first_short)
+    val moveUpShortLabel = stringResource(R.string.customize_phone_server_move_up_short)
+    val moveDownShortLabel = stringResource(R.string.customize_phone_server_move_down_short)
+    val moveLastShortLabel = stringResource(R.string.customize_phone_server_move_last_short)
+    val phoneDescription = stringResource(R.string.customize_phone_server_tv_description)
+
+    val server = remember(
+        scope, saveLabel, showLabel, hideLabel, showAllLabel, hideAllLabel, moveFirstLabel,
+        moveUpLabel, moveDownLabel, moveLastLabel, moveFirstShortLabel, moveUpShortLabel,
+        moveDownShortLabel, moveLastShortLabel, authTitle, authDescription, continueLabel,
+        invalidPinLabel, lockedLabel, editorTitle, editorDescription, updateFailedLabel, savedLabel,
+    ) {
+        PhoneCategoryServer(
+            scope = scope,
+            saveLabel = saveLabel,
+            showLabel = showLabel,
+            hideLabel = hideLabel,
+            showAllLabel = showAllLabel,
+            hideAllLabel = hideAllLabel,
+            moveFirstLabel = moveFirstLabel,
+            moveUpLabel = moveUpLabel,
+            moveDownLabel = moveDownLabel,
+            moveLastLabel = moveLastLabel,
+            moveFirstShortLabel = moveFirstShortLabel,
+            moveUpShortLabel = moveUpShortLabel,
+            moveDownShortLabel = moveDownShortLabel,
+            moveLastShortLabel = moveLastShortLabel,
+            authTitle = authTitle,
+            authDescription = authDescription,
+            continueLabel = continueLabel,
+            invalidPinLabel = invalidPinLabel,
+            lockedLabel = lockedLabel,
+            editorTitle = editorTitle,
+            editorDescription = editorDescription,
+            updateFailedLabel = updateFailedLabel,
+            savedLabel = savedLabel,
+            getCategories = {
+                latestRows.value.map { r ->
+                    PhoneCategoryDto(
+                        key = r.key,
+                        title = r.displayName,
+                        hidden = r.hidden,
+                        originalTitle = r.originalName,
+                    )
+                }
+            },
+            onToggleHidden = onToggleHidden,
+            onRename = onRename,
+            onSetAllHidden = onSetAllHidden,
+            onMove = onMove,
+        )
+    }
+
+    LaunchedEffect(Unit) { server.start() }
+    DisposableEffect(Unit) { onDispose { server.stop() } }
+    BackHandler { server.stop(); onDismiss() }
+
+    val urls = remember(server) { server.localUrls() }
+    val targetUrl = urls.firstOrNull().orEmpty()
+    val qrBitmap = remember(targetUrl) {
+        if (targetUrl.isBlank()) null else buildQrBitmap(targetUrl)
+    }
+
+    tv.own.owntv.ui.stage.StagePopup(
+        onDismiss = { server.stop(); onDismiss() },
+        title = stringResource(R.string.setup_from_phone),
+        body = phoneDescription,
+        width = 820.mpx,
+        buttons = {
+            tv.own.owntv.ui.stage.StagePopupButton(
+                stringResource(R.string.common_back),
+                onClick = { server.stop(); onDismiss() },
+            )
+        },
+    ) {
+        if (qrBitmap != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(24.mpx),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 8.mpx),
+            ) {
+                Box(
+                    Modifier
+                        .size(200.mpx)
+                        .clip(RoundedCornerShape(18.mpx))
+                        .background(Color.White)
+                        .padding(12.mpx),
+                ) {
+                    Image(
+                        bitmap = qrBitmap.asImageBitmap(),
+                        contentDescription = stringResource(R.string.common_qr_code_companion_url),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+                Column {
+                    Text(
+                        stringResource(R.string.settings_remote_or_open),
+                        style = tv.own.owntv.ui.theme.stageText(17, 500),
+                        color = tv.own.owntv.ui.theme.StageColors.Body,
+                    )
+                    urls.forEach { url ->
+                        Text(
+                            url,
+                            style = tv.own.owntv.ui.theme.stageText(21, 800),
+                            color = tv.own.owntv.ui.theme.StageColors.Text,
+                            modifier = Modifier.padding(top = 4.mpx),
+                        )
+                    }
+                    Row(
+                        Modifier.padding(top = 6.mpx),
+                        horizontalArrangement = Arrangement.spacedBy(8.mpx),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.local_sync_pin_label),
+                            style = tv.own.owntv.ui.theme.stageText(17, 500),
+                            color = tv.own.owntv.ui.theme.StageColors.Body,
+                        )
+                        Text(
+                            server.pin,
+                            style = tv.own.owntv.ui.theme.stageText(30, 800, 0.4f.em),
+                            color = tv.own.owntv.ui.theme.stageAccent.accent,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun buildQrBitmap(text: String, size: Int = 360): Bitmap? = runCatching {
+    val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
+    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
+    for (x in 0 until size) {
+        for (y in 0 until size) {
+            bmp.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        }
+    }
+    bmp
+}.getOrNull()
+
 @Composable
 private fun RangeHideDialog(count: Int, onHide: () -> Unit, onShow: () -> Unit, onDismiss: () -> Unit) {
     val hideFocus = remember { FocusRequester() }
@@ -611,7 +785,6 @@ private fun CategoryRow(
         row.renamed.takeIf { it }?.let { stringResource(R.string.settings_customize_was, row.originalName) },
         row.providerName,
     ).joinToString(stringResource(R.string.settings_customize_metadata_separator))
-    // A held OK on a Move, Rename or Hide action anchors a span; a normal press on a second row picks its end.
     val actions = listOf(
         StageAction(OwnTVIcon.PAGE_TOWARD_FIRST, stringResource(R.string.settings_customize_move_top), onMoveTop, onMoveLongPress),
         StageAction(OwnTVIcon.CHEVRON_UP, stringResource(R.string.settings_row_menu_move_up), onMoveUp, onMoveLongPress),
@@ -630,7 +803,7 @@ private fun CategoryRow(
         title = row.displayName,
         desc = meta.ifBlank { null },
         value = if (row.hidden) SettingValue.Custom {
-            androidx.tv.material3.Text(stringResource(R.string.settings_customize_hidden), style = tv.own.owntv.ui.theme.stageText(18, 700), color = tv.own.owntv.ui.theme.StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.settings_customize_hidden), style = tv.own.owntv.ui.theme.stageText(18, 700), color = tv.own.owntv.ui.theme.StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
         } else SettingValue.Opens(null),
         onClick = onOpenItems,
         marked = isInSpan,
@@ -654,13 +827,8 @@ private fun CategoryRow(
     )
 }
 
-/** PIN lock editing flow opened from the Customize header. */
 private enum class PinEdit { SET, CHANGE, REMOVE }
 
-/**
- * Generic Yes/No confirmation scrim used to remove the category lock PIN. Mirrors [RangeHideDialog]'s
- * structure so D-pad focus and the back button behave the same way as the other scrim dialogs here.
- */
 @Composable
 private fun PinConfirmDialog(
     title: String,
@@ -684,10 +852,6 @@ private fun PinConfirmDialog(
     )
 }
 
-/**
- * ▲ from the list's first row goes to the tool row above. A plain `focusProperties { up = … }` is not
- * enough: the list's [trapVerticalFocusExit] cancels every move that leaves it, that one included.
- */
 internal fun Modifier.upTo(target: FocusRequester): Modifier = onPreviewKeyEvent { e ->
     if (e.key != androidx.compose.ui.input.key.Key.DirectionUp) return@onPreviewKeyEvent false
     if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) runCatching { target.requestFocus() }

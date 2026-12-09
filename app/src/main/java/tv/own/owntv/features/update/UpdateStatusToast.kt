@@ -29,7 +29,7 @@ import tv.own.owntv.ui.stage.stageGlass
 import tv.own.owntv.ui.theme.StageColors
 import tv.own.owntv.ui.theme.stageText
 import tv.own.owntv.ui.theme.mpx
-import tv.own.owntv.core.update.UpdateManager
+import tv.own.owntv.features.update.AppUpdateManager as UpdateManager
 import tv.own.owntv.ui.components.OwnTVSpinner
 
 /**
