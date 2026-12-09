@@ -13,6 +13,11 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      prerelease_tag:
+        description: Mark an existing beta release as a prerelease without rebuilding it
+        required: false
+        type: string
 
 permissions:
   contents: write   # required so tag builds can create a Release
@@ -87,7 +92,7 @@ jobs:
   # kept building. This job is the gate: if it is red, no APK is produced and no release is cut.
   check:
     # Core pin bumps carry no application code — verify-pin above covers them instead.
-    if: ${{ !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'bump/core-')) }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.prerelease_tag == '') && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'bump/core-')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -135,7 +140,7 @@ jobs:
   build:
     needs: check
     # PRs get the check job only — no APK, no release. Unchanged from ac33c65.
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && inputs.prerelease_tag == ''
     runs-on: ubuntu-latest
     env:
       IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
@@ -340,3 +345,22 @@ jobs:
           # Must stay false: it appends GitHub's auto commit/PR list under the body, which buries the
           # short in-app notes the updater dialog shows.
           generate_release_notes: false
+
+  mark-prerelease:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease_tag != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mark existing beta release as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.prerelease_tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.-]+$ ]]; then
+            echo "::error::Release tag must be a prerelease version: $RELEASE_TAG"
+            exit 1
+          fi
+          RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .id)
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            --field prerelease=true \
+            --field make_latest=false
