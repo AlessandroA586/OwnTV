@@ -1082,7 +1082,11 @@ fun StageRatingChip(rating: String, modifier: Modifier = Modifier, small: Boolea
  * ("controls inside the rows").
  */
 @Composable
-fun StageStepper(value: String) {
+fun StageStepper(
+    value: String,
+    onDecrement: (() -> Unit)? = null,
+    onIncrement: (() -> Unit)? = null,
+) {
     Row(
         Modifier
             .background(StageColors.ControlFill, RoundedCornerShape(13.mpx))
@@ -1090,7 +1094,13 @@ fun StageStepper(value: String) {
         horizontalArrangement = Arrangement.spacedBy(4.mpx),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(34.mpx), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(34.mpx)
+                .clip(RoundedCornerShape(9.mpx))
+                .then(if (onDecrement != null) Modifier.clickable(onClick = onDecrement) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
             Text("−", style = stageText(20, 700), color = StageColors.Muted)
         }
         Text(
@@ -1101,7 +1111,13 @@ fun StageStepper(value: String) {
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.widthIn(min = 64.mpx),
         )
-        Box(Modifier.size(34.mpx), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(34.mpx)
+                .clip(RoundedCornerShape(9.mpx))
+                .then(if (onIncrement != null) Modifier.clickable(onClick = onIncrement) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
             Text("+", style = stageText(20, 700), color = StageColors.Muted)
         }
     }

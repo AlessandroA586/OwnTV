@@ -43,6 +43,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
@@ -334,7 +337,24 @@ private fun ColorField(hue: Float, sat: Float, value: Float, onHue: (Float) -> U
                     .height(330.mpx)
                     .clip(RoundedCornerShape(22.mpx))
                     .background(Brush.horizontalGradient(listOf(Color.White, hueColor)))
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black))),
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+                    .pointerInput(Unit) {
+                        detectTapGestures { pos ->
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            val h = size.height.toFloat().coerceAtLeast(1f)
+                            onSat((pos.x / w).coerceIn(0f, 1f))
+                            onValue((1f - pos.y / h).coerceIn(0f, 1f))
+                        }
+                    }
+                    .pointerInput(Unit) {
+                        detectDragGestures { change, _ ->
+                            change.consume()
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            val h = size.height.toFloat().coerceAtLeast(1f)
+                            onSat((change.position.x / w).coerceIn(0f, 1f))
+                            onValue((1f - change.position.y / h).coerceIn(0f, 1f))
+                        }
+                    },
             ) {
                 val dot = 30.mpx
                 Box(
@@ -361,7 +381,20 @@ private fun ColorField(hue: Float, sat: Float, value: Float, onHue: (Float) -> U
                     .background(
                         Brush.horizontalGradient((0..360 step 60).map { Color(android.graphics.Color.HSVToColor(floatArrayOf(it.toFloat(), 1f, 1f))) }),
                         RoundedCornerShape(13.mpx),
-                    ),
+                    )
+                    .pointerInput(Unit) {
+                        detectTapGestures { pos ->
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            onHue(((pos.x / w) * 360f).coerceIn(0f, 360f))
+                        }
+                    }
+                    .pointerInput(Unit) {
+                        detectDragGestures { change, _ ->
+                            change.consume()
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            onHue(((change.position.x / w) * 360f).coerceIn(0f, 360f))
+                        }
+                    },
             ) {
                 Box(
                     Modifier

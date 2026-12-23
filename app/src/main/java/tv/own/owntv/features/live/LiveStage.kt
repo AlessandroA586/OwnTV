@@ -3,7 +3,9 @@ package tv.own.owntv.features.live
 import tv.own.owntv.ui.theme.stageTone
 import tv.own.owntv.ui.theme.stageShadow
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -245,6 +247,7 @@ internal fun LiveStagePane(
     showVideo: Boolean,
     singleSessionBlocked: Boolean,
     modifier: Modifier = Modifier,
+    onVideoClick: (() -> Unit)? = null,
 ) {
     val previewState by previewEngine.state.collectAsStateWithLifecycle()
     val streamChips by previewEngine.streamChips.collectAsStateWithLifecycle()
@@ -254,6 +257,7 @@ internal fun LiveStagePane(
     val videoR = 28.mpx
     val videoShadow = tv.own.owntv.ui.theme.stageShadow(0.55f)
     Column(modifier) {
+        val videoInteraction = remember { MutableInteractionSource() }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -262,7 +266,12 @@ internal fun LiveStagePane(
                     drawBoxShadow(videoShadow, 80.mpx.toPx(), videoR.toPx(), dy = 30.mpx.toPx())
                 }
                 .clip(RoundedCornerShape(videoR))
-                .background(Color.Black),
+                .background(Color.Black)
+                .then(
+                    if (channel != null && onVideoClick != null) {
+                        Modifier.clickable(videoInteraction, null, onClick = onVideoClick)
+                    } else Modifier,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             if (channel != null) {

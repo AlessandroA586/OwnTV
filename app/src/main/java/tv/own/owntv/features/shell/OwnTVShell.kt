@@ -753,13 +753,15 @@ fun OwnTVShell(
     // page (#7.1). So a visit opens it only when it was meant: within [RAIL_KEY_WINDOW_MS] of ◀ / ▶ or
     // of [focusRail], or once a key is pressed while the rail holds focus.
     var railFocused by remember { mutableStateOf(false) }
+    var railTouchOpen by remember { mutableStateOf(false) }
     // Keyed on [railKeyAt] too: at start-up focus already counts as on the rail before [focusRail] runs.
     LaunchedEffect(railHasFocus, railKeyAt) {
         railFocused = railHasFocus && android.os.SystemClock.uptimeMillis() - railKeyAt <= RAIL_KEY_WINDOW_MS
+        if (!railHasFocus && railTouchOpen) railTouchOpen = false
     }
-    LaunchedEffect(railFocused, navStyle, navHideAfterMs) {
+    LaunchedEffect(railFocused, railTouchOpen, navStyle, navHideAfterMs) {
         railIdleHidden = false
-        if (navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.FLOATING && !railFocused) {
+        if (navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.FLOATING && !railFocused && !railTouchOpen) {
             kotlinx.coroutines.delay(navHideAfterMs.toLong())
             railIdleHidden = true
         }
@@ -768,12 +770,13 @@ fun OwnTVShell(
     // focus and hides once focus has been in the content for the delay. Compact stays the capsule —
     // except Docked + Compact with Widen on focus, which opens at that size over the content (the content
     // keeps the compact room, so nothing behind it moves).
-    val widenDocked = navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED && navSize == tv.own.owntv.core.settings.SettingsRepository.NavSize.COMPACT && navWiden != null && railFocused
+    val railOpenByUser = railFocused || railTouchOpen
+    val widenDocked = navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED && navSize == tv.own.owntv.core.settings.SettingsRepository.NavSize.COMPACT && navWiden != null && railOpenByUser
     val railSize = if (widenDocked) navWiden ?: navSize else navSize
     val railState = when {
         widenDocked -> tv.own.owntv.features.shell.components.RailState.OPEN
         navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED -> tv.own.owntv.features.shell.components.RailState.PINNED
-        railFocused -> tv.own.owntv.features.shell.components.RailState.OPEN
+        railOpenByUser -> tv.own.owntv.features.shell.components.RailState.OPEN
         railIdleHidden -> tv.own.owntv.features.shell.components.RailState.HIDDEN
         else -> tv.own.owntv.features.shell.components.RailState.CAPSULE
     }
@@ -1114,6 +1117,7 @@ fun OwnTVShell(
         ) {
           if (isOffline) OfflineBanner()
           val selectFromNav: (MainSection) -> Unit = { section ->
+              railTouchOpen = false
               if (trendingSearchActive || section == MainSection.SEARCH) {
                   searchVm.setQuery("")
                   trendingSearchActive = false
@@ -1504,7 +1508,26 @@ fun OwnTVShell(
                 },
                 onFocused = { focusedLayer = ShellLayer.SIDEBAR },
                 nowPlaying = nowPlayingRail,
-                onNowPlaying = enterNowPlaying,
+                onNowPlaying = { railTouchOpen = false; enterNowPlaying() },
+                onOpenFromEdge = {
+                    railIdleHidden = false
+                    railTouchOpen = true
+                    focusRail()
+                },
+                onDismissOpen = {
+                    railTouchOpen = false
+                    focusedLayer = ShellLayer.CONTENT
+                    val entry = when (selectedSection) {
+                        MainSection.HOME -> homeEntry
+                        MainSection.EPG, MainSection.LIVE_TV -> guideEntry
+                        MainSection.MOVIES, MainSection.SERIES -> vodEntry
+                        MainSection.DOWNLOADS -> downloadsEntry
+                        MainSection.MORE -> moreEntry
+                        MainSection.SPORTS -> sportsEntry
+                        else -> null
+                    }
+                    if (entry?.invoke() != true) runCatching { contentAreaFocus.requestFocus() }
+                },
             )
           }
         }

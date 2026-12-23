@@ -5,8 +5,13 @@ import tv.own.owntv.ui.theme.LocalStagePalette
 import androidx.compose.runtime.Immutable
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.focus.focusProperties
+import tv.own.owntv.ui.components.OwnTVIcon
+import tv.own.owntv.ui.stage.stageGlass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
@@ -146,6 +151,19 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                     CastGrid(details.cast)
                 }
                 Text(stringResource(R.string.content_media_press_back), style = stageText(16, 600), color = StageColors.Dim, modifier = Modifier.padding(top = 40.mpx))
+            }
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(32.mpx)
+                    .size(48.mpx)
+                    .clip(CircleShape)
+                    .stageGlass(24.mpx, overContent = true)
+                    .focusProperties { canFocus = false }
+                    .clickable(onClick = onExit),
+                contentAlignment = Alignment.Center,
+            ) {
+                OwnTVIcon(OwnTVIcon.BACK, StageColors.Text, Modifier.size(22.mpx))
             }
         }
     }

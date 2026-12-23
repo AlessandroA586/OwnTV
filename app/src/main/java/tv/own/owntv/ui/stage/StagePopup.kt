@@ -1,7 +1,9 @@
 package tv.own.owntv.ui.stage
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,8 +78,15 @@ fun StagePopup(
     OwnTVPopup(onDismissRequest = onDismiss, dismissOnBackPress = dismissOnBackPress, stageLayout = true) {
         val ime = LocalTvImeMetrics.current
         val density = LocalDensity.current
+        val scrimInteraction = remember { MutableInteractionSource() }
+        val panelInteraction = remember { MutableInteractionSource() }
         BoxWithConstraints(
-            Modifier.fillMaxSize().background(StageColors.Scrim).trapAllFocusExit().focusGroup(),
+            Modifier
+                .fillMaxSize()
+                .background(StageColors.Scrim)
+                .clickable(scrimInteraction, null) { if (dismissOnBackPress) onDismiss() }
+                .trapAllFocusExit()
+                .focusGroup(),
             contentAlignment = if (ime.visible) Alignment.TopCenter else Alignment.Center,
         ) {
             val edge = 40.mpx
@@ -88,6 +98,7 @@ fun StagePopup(
                     .width(width.coerceAtMost(maxWidth - edge * 2))
                     .heightIn(max = room.coerceAtLeast(120.mpx))
                     .stageGlass(30.mpx, overContent = true)
+                    .clickable(panelInteraction, null) { }
                     .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(30.mpx),
             ) {

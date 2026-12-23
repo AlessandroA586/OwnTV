@@ -1,8 +1,16 @@
 package tv.own.owntv.features.epg
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,6 +56,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.pluralStringResource
@@ -514,7 +523,14 @@ fun EpgScreen(
             nowTitle = videoChannel?.let { ch -> programmeAt(vm.cachedProgrammes(ch), liveNow)?.takeIf { liveNow < it.stopMs }?.title },
             previewEngine = liveVm.previewEngine,
             showVideo = effectivePreview && previewArmed,
-            modifier = Modifier.width(640.mpx),
+            modifier = Modifier
+                .width(640.mpx)
+                .then(
+                    if (videoChannel != null) {
+                        val videoInteraction = remember { MutableInteractionSource() }
+                        Modifier.clickable(videoInteraction, null) { watch(videoChannel) }
+                    } else Modifier,
+                ),
         )
         // … and the programme under the cursor, with what it can do.
         Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -681,6 +697,8 @@ fun EpgScreen(
                                     onOk = { p -> if (okPreviews(channel)) liveVm.onChannelFocused(channel) else onOk(channel, p) },
                                     onMenu = { p -> returnTo = null; if (p != null) menuFor = channel to p else channelMenuFor = channel },
                                     onDetails = { p -> if (p != null) { returnTo = null; detailsFor = channel to p } },
+                                    timeAt = ::timeAt,
+                                    onScrollBy = { delta -> scrollPx = (scrollPx + delta.roundToInt()).coerceIn(0, maxScroll()) },
                                 )
                             }
                         }
@@ -709,6 +727,8 @@ fun EpgScreen(
 
         // ◀ … Category ▾: Live TV's own list as the sheet, titled for the guide.
         if (sheetOpen) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(Modifier.fillMaxSize().clickable(scrimInteraction, null) { sheetOpen = false })
             val railCounts by liveVm.railCounts.collectAsStateWithLifecycle()
             val (sheetEntries, _) = liveCategoryEntries(railItems, railCounts)
             LiveCategories(
@@ -892,6 +912,8 @@ private fun GuideRow(
     onOk: (EpgProgrammeEntity?) -> Unit,
     onMenu: (EpgProgrammeEntity?) -> Unit,
     onDetails: (EpgProgrammeEntity?) -> Unit,
+    timeAt: (Float) -> Long,
+    onScrollBy: (Float) -> Unit,
 ) {
     // Cache peek first, so a row scrolled back into view draws at once; a miss reads this one channel.
     val cacheRevision by vm.cacheRevision.collectAsStateWithLifecycle()
@@ -908,12 +930,60 @@ private fun GuideRow(
     var okDown by remember { mutableStateOf(false) }
     LaunchedEffect(focused, cursorTime, programmes) { if (focused) onShow(programmeAt(programmes, cursorTime)) }
     val rowSelected = focused && !cellMode
+    val labelInteraction = remember { MutableInteractionSource() }
     Row(Modifier.fillMaxWidth().height(GuideGridDefaults.RowHeight), verticalAlignment = Alignment.CenterVertically) {
-        GuideChannelLabel(channel, name, dot, selected = selectedRow, numberWidth = numberWidth, modifier = Modifier.width(labelWidth))
+        GuideChannelLabel(
+            channel,
+            name,
+            dot,
+            selected = selectedRow,
+            numberWidth = numberWidth,
+            modifier = Modifier
+                .width(labelWidth)
+                .combinedClickable(
+                    interactionSource = labelInteraction,
+                    indication = null,
+                    onClick = {
+                        onFocused()
+                        onOk(programmeAt(programmes.orEmpty(), now))
+                    },
+                    onLongClick = {
+                        onFocused()
+                        onMenu(null)
+                    },
+                ),
+        )
         Box(
             Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    state = rememberDraggableState { delta -> onScrollBy(-delta) },
+                )
+                .pointerInput(programmes, windowStart, windowEnd, now) {
+                    detectTapGestures(
+                        onTap = { pos ->
+                            val tappedTime = timeAt(scrollPx() + pos.x)
+                            val progs = programmes.orEmpty()
+                            val tapped = programmeAt(progs, tappedTime)
+                            onFocused()
+                            onEnterCell()
+                            onCursor(tappedTime)
+                            onShow(tapped)
+                            if (tapped != null && tapped.startMs > now) onMenu(tapped) else onOk(tapped)
+                        },
+                        onLongPress = { pos ->
+                            val tappedTime = timeAt(scrollPx() + pos.x)
+                            val tapped = programmeAt(programmes.orEmpty(), tappedTime)
+                            onFocused()
+                            onEnterCell()
+                            onCursor(tappedTime)
+                            onShow(tapped)
+                            onMenu(tapped)
+                        },
+                    )
+                }
                 .focusRequester(focusRequester)
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
                 .onPreviewKeyEvent { e ->

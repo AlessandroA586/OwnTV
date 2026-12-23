@@ -9,6 +9,7 @@ import android.content.pm.PackageInstaller
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.core.text.HtmlCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -119,56 +120,14 @@ class AppUpdateManager(
         _state.value = State.Checking
         scope.launch {
             runCatching {
-                val url = when (channel) {
-                    ReleaseChannel.STABLE -> "https://api.github.com/repos/${CoreBuildInfo.releaseRepo}/releases/latest"
-                    ReleaseChannel.BETAS -> "https://api.github.com/repos/${CoreBuildInfo.releaseRepo}/releases?per_page=100"
-                }
-                val request = Request.Builder()
-                    .url(url)
-                    .header("Accept", "application/vnd.github+json")
-                    .header("User-Agent", "OwnTV")
-                    .build()
-                val body = releaseBody(request)
-                val release = when (channel) {
-                    ReleaseChannel.STABLE -> runCatching { JSONObject(body) }
-                        .getOrElse { throw InvalidReleaseResponseException() }
-                    ReleaseChannel.BETAS -> {
-                        val releases = runCatching { JSONArray(body) }
-                            .getOrElse { throw InvalidReleaseResponseException() }
-                        (0 until releases.length())
-                            .asSequence()
-                            .mapNotNull(releases::optJSONObject)
-                            .firstOrNull { it.optBoolean("prerelease") }
-                            ?: throw NoBetaReleaseException()
-                    }
-                }
-                val version = release.optString("tag_name")
-                    .removePrefix("v")
-                    .takeIf { it.isNotBlank() && parseVersion(it) != null }
-                    ?: throw InvalidReleaseResponseException()
-                val notes = release.optString("body").take(16_000)
-                val assets = release.optJSONArray("assets") ?: throw InvalidReleaseResponseException()
-                val wantX86 = android.os.Build.SUPPORTED_ABIS.firstOrNull() == "x86_64"
-                val apkUrl = (0 until assets.length())
-                    .asSequence()
-                    .mapNotNull(assets::optJSONObject)
-                    .mapNotNull { asset ->
-                        val name = asset.optString("name")
-                        val url = asset.optString("browser_download_url")
-                        if (!name.endsWith(".apk") || url.isBlank()) return@mapNotNull null
-                        val isX86 = name.contains("x86_64", ignoreCase = true)
-                        if (isX86 == wantX86) url else null
-                    }
-                    .firstOrNull()
-                    ?: throw NoCompatibleApkException()
-                val info = UpdateInfo(version, notes, apkUrl)
+                val info = fetchReleaseInfo(channel)
                 if (checkId != operation) return@runCatching
                 settings.recordUpdateCheck(System.currentTimeMillis())
-                val hasUpdate = isNewer(version, currentVersion) ||
-                    (channel == ReleaseChannel.BETAS && isBetaForInstalledStable(version, currentVersion))
+                val hasUpdate = isNewer(info.version, currentVersion) ||
+                    (channel == ReleaseChannel.BETAS && isBetaForInstalledStable(info.version, currentVersion))
                 _state.value = when {
                     hasUpdate -> State.Available(info)
-                    isNewer(currentVersion, version) -> State.Failed(Failure.SelectedReleaseOlder(version))
+                    isNewer(currentVersion, info.version) -> State.Failed(Failure.SelectedReleaseOlder(info.version))
                     else -> State.UpToDate
                 }
             }.onFailure { error ->
@@ -179,12 +138,190 @@ class AppUpdateManager(
         }
     }
 
-    private suspend fun releaseBody(request: Request): String {
+    private suspend fun fetchReleaseInfo(channel: ReleaseChannel): UpdateInfo {
+        val repo = CoreBuildInfo.releaseRepo
+        val wantX86 = android.os.Build.SUPPORTED_ABIS.firstOrNull() == "x86_64"
+        return try {
+            fetchReleaseFromApi(repo, channel, wantX86)
+        } catch (error: CheckHttpException) {
+            if (error.code == 403 || error.code == 429) {
+                Log.i(TAG, "GitHub API returned HTTP ${error.code} — falling back to web release endpoints")
+                fetchReleaseFromWeb(repo, channel, wantX86)
+            } else {
+                throw error
+            }
+        }
+    }
+
+    private suspend fun fetchReleaseFromApi(
+        repo: String,
+        channel: ReleaseChannel,
+        wantX86: Boolean,
+    ): UpdateInfo {
+        val url = when (channel) {
+            ReleaseChannel.STABLE -> "https://api.github.com/repos/$repo/releases/latest"
+            ReleaseChannel.BETAS -> "https://api.github.com/repos/$repo/releases?per_page=100"
+        }
+        val cacheKey = "${CACHE_BODY_PREFIX}${channel.name}"
+        val etagKey = "${CACHE_ETAG_PREFIX}${channel.name}"
+        val cachedBody = preferences.getString(cacheKey, null)
+        val cachedEtag = preferences.getString(etagKey, null)
+        val requestBuilder = Request.Builder()
+            .url(url)
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "OwnTV")
+        if (!cachedBody.isNullOrBlank() && !cachedEtag.isNullOrBlank()) {
+            requestBuilder.header("If-None-Match", cachedEtag)
+        }
+        val body = releaseBody(requestBuilder.build(), cacheKey, etagKey, cachedBody)
+        val release = when (channel) {
+            ReleaseChannel.STABLE -> runCatching { JSONObject(body) }
+                .getOrElse { throw InvalidReleaseResponseException() }
+            ReleaseChannel.BETAS -> {
+                val releases = runCatching { JSONArray(body) }
+                    .getOrElse { throw InvalidReleaseResponseException() }
+                (0 until releases.length())
+                    .asSequence()
+                    .mapNotNull(releases::optJSONObject)
+                    .firstOrNull { it.optBoolean("prerelease") }
+                    ?: throw NoBetaReleaseException()
+            }
+        }
+        val version = release.optString("tag_name")
+            .removePrefix("v")
+            .takeIf { it.isNotBlank() && parseVersion(it) != null }
+            ?: throw InvalidReleaseResponseException()
+        val notes = release.optString("body").take(16_000)
+        val assets = release.optJSONArray("assets") ?: throw InvalidReleaseResponseException()
+        val apkUrl = (0 until assets.length())
+            .asSequence()
+            .mapNotNull(assets::optJSONObject)
+            .mapNotNull { asset ->
+                val name = asset.optString("name")
+                val assetUrl = asset.optString("browser_download_url")
+                if (!name.endsWith(".apk") || assetUrl.isBlank()) return@mapNotNull null
+                val isX86 = name.contains("x86_64", ignoreCase = true)
+                if (isX86 == wantX86) assetUrl else null
+            }
+            .firstOrNull()
+            ?: throw NoCompatibleApkException()
+        return UpdateInfo(version, notes, apkUrl)
+    }
+
+    private suspend fun fetchReleaseFromWeb(
+        repo: String,
+        channel: ReleaseChannel,
+        wantX86: Boolean,
+    ): UpdateInfo {
+        val atomBody = runCatching {
+            webGet("https://github.com/$repo/releases.atom")
+        }.getOrNull()
+        val atomEntries = atomBody?.let { parseAtomEntries(it) }.orEmpty()
+        val tagName = when (channel) {
+            ReleaseChannel.STABLE -> {
+                val redirectUrl = resolveRedirectLocation("https://github.com/$repo/releases/latest")
+                val tagFromRedirect = redirectUrl.substringAfter("/releases/tag/", "")
+                    .substringBefore('?')
+                    .substringBefore('#')
+                    .trim()
+                tagFromRedirect.takeIf { it.isNotBlank() && parseVersion(it) != null }
+                    ?: atomEntries.firstOrNull {
+                        val v = parseVersion(it.tag)
+                        v != null && v.prerelease == null
+                    }?.tag
+                    ?: throw InvalidReleaseResponseException()
+            }
+            ReleaseChannel.BETAS -> {
+                atomEntries.firstOrNull {
+                    val v = parseVersion(it.tag)
+                    v != null && v.prerelease != null
+                }?.tag ?: throw NoBetaReleaseException()
+            }
+        }
+        val version = tagName.removePrefix("v")
+            .takeIf { it.isNotBlank() && parseVersion(it) != null }
+            ?: throw InvalidReleaseResponseException()
+        val expandedAssets = webGet("https://github.com/$repo/releases/expanded_assets/$tagName")
+        val apkHrefs = APK_HREF_REGEX.findAll(expandedAssets)
+            .mapNotNull { it.groupValues.getOrNull(1) }
+            .distinct()
+            .toList()
+        val apkHref = apkHrefs.firstOrNull { href ->
+            val fileName = href.substringAfterLast('/')
+            val isX86 = fileName.contains("x86_64", ignoreCase = true)
+            isX86 == wantX86
+        } ?: throw NoCompatibleApkException()
+        val apkUrl = if (apkHref.startsWith("http")) apkHref else "https://github.com$apkHref"
+        val notes = atomEntries.firstOrNull { it.tag == tagName }?.notes?.take(16_000).orEmpty()
+        return UpdateInfo(version, notes, apkUrl)
+    }
+
+    private data class AtomReleaseEntry(val tag: String, val notes: String)
+
+    private fun parseAtomEntries(xml: String): List<AtomReleaseEntry> {
+        return ATOM_ENTRY_REGEX.findAll(xml).mapNotNull { entryMatch ->
+            val block = entryMatch.groupValues.getOrNull(1) ?: return@mapNotNull null
+            val tag = ATOM_TAG_REGEX.find(block)?.groupValues?.getOrNull(1)?.trim() ?: return@mapNotNull null
+            val rawHtml = ATOM_CONTENT_REGEX.find(block)?.groupValues?.getOrNull(1).orEmpty()
+            val decoded = HtmlCompat.fromHtml(rawHtml, HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
+            val notes = HtmlCompat.fromHtml(decoded, HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trim()
+            AtomReleaseEntry(tag = tag, notes = notes)
+        }.toList()
+    }
+
+    private suspend fun resolveRedirectLocation(url: String): String {
+        val noRedirectClient = client.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "OwnTV")
+            .build()
+        noRedirectClient.newCall(request).execute().use { response ->
+            val location = response.header("Location")
+            if (!location.isNullOrBlank()) return location
+            if (!response.isSuccessful) throw CheckHttpException(response.code)
+            return response.request.url.toString()
+        }
+    }
+
+    private suspend fun webGet(url: String): String {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "OwnTV")
+            .build()
+        return releaseBody(request)
+    }
+
+    private suspend fun releaseBody(
+        request: Request,
+        cacheBodyKey: String? = null,
+        cacheEtagKey: String? = null,
+        cachedBody: String? = null,
+    ): String {
         var attempt = 0
         while (true) {
-            val (code, retryAfter, body) = client.newCall(request).execute().use { response ->
-                Triple(response.code, response.header("Retry-After"), if (response.isSuccessful) response.body.string() else null)
+            val result = client.newCall(request).execute().use { response ->
+                val code = response.code
+                val retryAfter = response.header("Retry-After")
+                val etag = response.header("ETag")
+                when {
+                    code == 304 && !cachedBody.isNullOrBlank() -> Triple(code, retryAfter, cachedBody)
+                    response.isSuccessful -> {
+                        val text = response.body.string()
+                        if (cacheBodyKey != null && cacheEtagKey != null && !etag.isNullOrBlank()) {
+                            preferences.edit()
+                                .putString(cacheBodyKey, text)
+                                .putString(cacheEtagKey, etag)
+                                .apply()
+                        }
+                        Triple(code, retryAfter, text)
+                    }
+                    else -> Triple(code, retryAfter, null)
+                }
             }
+            val (code, retryAfter, body) = result
             if (body != null) return body
             val wait = checkRetryDelayMs(code, retryAfter, attempt) ?: throw CheckHttpException(code)
             Log.i(TAG, "update check got HTTP $code — asking again in $wait ms")
@@ -390,6 +527,12 @@ class AppUpdateManager(
         private const val TAG = "UpdateManager"
         private const val PREFERENCES = "app_update_preferences"
         private const val CHANNEL_KEY = "release_channel"
+        private const val CACHE_BODY_PREFIX = "release_cache_body_"
+        private const val CACHE_ETAG_PREFIX = "release_cache_etag_"
+        private val APK_HREF_REGEX = Regex("href=\"([^\"]+/releases/download/[^\"]+\\.apk)\"")
+        private val ATOM_ENTRY_REGEX = Regex("<entry>(.*?)</entry>", setOf(RegexOption.DOT_MATCHES_ALL))
+        private val ATOM_TAG_REGEX = Regex("/releases/tag/([^\"<]+)")
+        private val ATOM_CONTENT_REGEX = Regex("<content[^>]*>(.*?)</content>", setOf(RegexOption.DOT_MATCHES_ALL))
         private const val SESSION_ENTRY = "owntv-update"
         private const val INSTALL_STATUS_ACTION = "tv.own.owntv.UPDATE_INSTALL_STATUS"
         private const val CHECK_RETRIES = 2

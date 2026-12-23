@@ -1,6 +1,7 @@
 package tv.own.owntv.features.sports
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -210,6 +211,7 @@ internal fun SportsCalendarScreen(
                     month = month, day = day, today = LocalDate.now(), days = days, filter = filter,
                     pairings = oneLeague != null && oneLeague.sport in PAIRING_SPORTS,
                     focused = gridFocused, columnOf = ::columnOf,
+                    onPickDay = { picked -> go(picked) },
                     modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.mpx)
                         .focusRequester(gridFocus)
                         .focusProperties { right = if (dayMatches.isNotEmpty()) listFocus else FocusRequester.Cancel }
@@ -342,6 +344,7 @@ private fun MonthGrid(
     pairings: Boolean,
     focused: Boolean,
     columnOf: (LocalDate) -> Int,
+    onPickDay: (LocalDate) -> Unit,
     modifier: Modifier,
 ) {
     val first = month.atDay(1)
@@ -365,7 +368,15 @@ private fun MonthGrid(
                             d == today -> Modifier.background(StageColors.Ink.copy(alpha = 0.035f), shape).drawBehind { drawInnerRing(accent.copy(alpha = 0.7f), 1.5f * 1.mpx.toPx(), 14.mpx.toPx()) }
                             else -> Modifier.background(StageColors.Ink.copy(alpha = 0.035f), shape).drawBehind { drawInnerRing(Color.White.copy(alpha = 0.04f), 1.mpx.toPx(), 14.mpx.toPx()) }
                         }
-                        Box(Modifier.weight(1f).fillMaxHeight().then(look).padding(horizontal = 11.mpx, vertical = 9.mpx)) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(shape)
+                                .then(look)
+                                .then(if (inMonth) Modifier.clickable { onPickDay(d) } else Modifier)
+                                .padding(horizontal = 11.mpx, vertical = 9.mpx),
+                        ) {
                             DayCell(d, inMonth, past = d < today, today = d == today, matches = if (inMonth) days[d].orEmpty() else emptyList(), filter = filter, pairings = pairings)
                         }
                     }

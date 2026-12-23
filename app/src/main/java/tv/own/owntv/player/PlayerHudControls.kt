@@ -6,8 +6,11 @@ import tv.own.owntv.ui.theme.hudShade
 import tv.own.owntv.ui.theme.hudInk
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.animation.AnimatedVisibility
@@ -42,7 +45,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,12 +58,14 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -142,12 +150,14 @@ internal fun TransportCapsule(modifier: Modifier = Modifier, content: @Composabl
  */
 @Composable
 internal fun Dock(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val dockInteraction = remember { MutableInteractionSource() }
     // No clip: the fill and rim already take the shape, and a clip cut off the seek bar's time bubble,
     // which floats above band A — outside the dock.
     Column(
         modifier
             .background(hudShade(0.55f), RoundedCornerShape(22.dp))
             .border(1.dp, hudInk.copy(alpha = 0.10f), RoundedCornerShape(22.dp))
+            .clickable(dockInteraction, null) { }
             .padding(horizontal = 18.dp, vertical = 8.dp),
         content = content,
     )
@@ -400,14 +410,36 @@ private fun BoxScope.Playhead(frac: Float) {
 internal fun SeekBar(positionMs: Long, durationMs: Long, bufferedMs: Long, stepMs: Long, onSeek: (Long) -> Unit, focusRequester: FocusRequester? = null) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    var barWidthPx by remember { mutableIntStateOf(0) }
+    val currentPos by rememberUpdatedState(positionMs)
     val frac = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     // The buffer ghost: how far ahead the engine has data. Never behind the playhead, so a stale or
     // unreported value simply draws nothing rather than a stripe that contradicts the fill.
     val bufferedFrac = if (durationMs > 0) (bufferedMs.toFloat() / durationMs).coerceIn(frac, 1f) else frac
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Box(
-        modifier = Modifier.fillMaxWidth().height(24.dp)
+        modifier = Modifier.fillMaxWidth().height(28.dp)
+            .onSizeChanged { barWidthPx = it.width }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .pointerInput(durationMs) {
+                detectTapGestures { offset ->
+                    val w = barWidthPx.toFloat()
+                    if (durationMs > 0 && w > 0f) {
+                        val targetMs = ((offset.x / w).coerceIn(0f, 1f) * durationMs).toLong()
+                        onSeek(targetMs - currentPos)
+                    }
+                }
+            }
+            .pointerInput(durationMs) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    val w = barWidthPx.toFloat()
+                    if (durationMs > 0 && w > 0f) {
+                        val targetMs = ((change.position.x / w).coerceIn(0f, 1f) * durationMs).toLong()
+                        onSeek(targetMs - currentPos)
+                    }
+                }
+            }
             .onKeyEvent { e ->
                 // Physical by design: left rewinds and right advances media time in every locale.
                 if (e.type == KeyEventType.KeyDown) when (e.key) {
@@ -472,7 +504,10 @@ internal fun LiveTimelineBar(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    var barWidthPx by remember { mutableIntStateOf(0) }
+    val currentOffset by rememberUpdatedState(offsetSec)
     val frac = offsetFrac(offsetSec) // 1 = live edge, 0 = far edge
+    val fracPerSec = remember { (offsetFrac(0) - offsetFrac(60)).coerceAtLeast(1e-6f) / 60f }
     // Keyed on the minute, not the raw instant: the live edge advances every second, and no tick on a
     // two-hour bar can move visibly in less than that.
     val ticks = remember(programmes, liveEdgeMs / 60_000L) { liveTicks(programmes, liveEdgeMs) }
@@ -480,8 +515,30 @@ internal fun LiveTimelineBar(
     val clock = rememberSystemTimeFormatter()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Box(
-        modifier = Modifier.fillMaxWidth().height(24.dp)
+        modifier = Modifier.fillMaxWidth().height(28.dp)
+            .onSizeChanged { barWidthPx = it.width }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val w = barWidthPx.toFloat()
+                    if (w > 0f) {
+                        val targetFrac = (offset.x / w).coerceIn(0f, 1f)
+                        val targetOffset = ((1f - targetFrac) / fracPerSec).roundToInt().coerceAtLeast(0)
+                        onScrub(targetOffset - currentOffset)
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    val w = barWidthPx.toFloat()
+                    if (w > 0f) {
+                        val targetFrac = (change.position.x / w).coerceIn(0f, 1f)
+                        val targetOffset = ((1f - targetFrac) / fracPerSec).roundToInt().coerceAtLeast(0)
+                        onScrub(targetOffset - currentOffset)
+                    }
+                }
+            }
             .onKeyEvent { e ->
                 // Physical by design: left moves away from live; right moves toward the live edge.
                 if (e.type == KeyEventType.KeyDown) when (e.key) {

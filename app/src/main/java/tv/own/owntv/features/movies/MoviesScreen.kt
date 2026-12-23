@@ -3,7 +3,9 @@
 package tv.own.owntv.features.movies
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.graphicsLayer
@@ -567,9 +569,11 @@ fun MoviesScreen(
             val toolTop = 122.mpx + heroH
             Box(Modifier.fillMaxSize().then(if (categoriesOpen) Modifier.graphicsLayer { alpha = 0.36f } else Modifier)) {
                 VodCinematicBackdrop(titleInfo?.backdropUrl, series = false, Modifier.align(Alignment.TopEnd))
+                val headerInteraction = remember { MutableInteractionSource() }
                 VodHeader(
                     section = stringResource(R.string.common_nav_movies), category = headerLabel, count = vodCount(false, count).takeUnless { sealed },
-                    showChevron = true, modifier = Modifier.padding(start = fx(84), top = 52.mpx).width(fx(900)),
+                    showChevron = true,
+                    modifier = Modifier.padding(start = fx(84), top = 52.mpx).width(fx(900)).clickable(headerInteraction, null) { categoriesOpen = true },
                 )
                 titleInfo?.let { VodHero(it, Modifier.padding(start = fx(84), top = 122.mpx).width(fx(1000)).height(heroH)) }
                 Column(Modifier.padding(top = toolTop).fillMaxSize().then(paneModifier)) {
@@ -825,6 +829,8 @@ fun MoviesScreen(
         }
 
         if (categoriesOpen) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(Modifier.fillMaxSize().clickable(scrimInteraction, null) { categoriesOpen = false })
             LiveCategories(
                 searchQuery = vm.categoryQuery.collectAsStateWithLifecycle().value,
                 onSearchQueryChange = vm::setCategoryQuery,

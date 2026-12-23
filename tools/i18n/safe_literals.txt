@@ -1063,26 +1063,44 @@
 1	json	app/src/main/java/tv/own/owntv/features/subtitles/SubtitleSearchViewModel.kt	machine_translated
 1	json	app/src/main/java/tv/own/owntv/features/subtitles/SubtitleSearchViewModel.kt	movie_name
 1	json	app/src/main/java/tv/own/owntv/features/subtitles/SubtitleSearchViewModel.kt	release
+1	empty	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	\0
+1	preference-key	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	${CACHE_BODY_PREFIX}${channel.name}
+1	preference-key	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	${CACHE_ETAG_PREFIX}${channel.name}
 1	file-path	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	.apk
+1	uri	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	/releases/tag/
+1	regex	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	/releases/tag/([^"<]+)
+1	regex	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	<content[^>]*>(.*?)</content>
+1	regex	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	<entry>(.*?)</entry>
 1	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	Accept
-2	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	OwnTV
+1	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	ETag
+1	log	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	GitHub API returned HTTP ${error.code} — falling back to web release endpoints
+1	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	If-None-Match
+1	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	Location
+4	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	OwnTV
 1	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	Retry-After
 1	log	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	UpdateManager
-2	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	User-Agent
+4	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	User-Agent
 1	preference-key	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	app_update_preferences
 1	mime	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	application/vnd.github+json
 1	json	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	assets
 1	json	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	body
 1	json	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	browser_download_url
 1	log	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	could not delete downloaded update APK
-1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://api.github.com/repos/${CoreBuildInfo.releaseRepo}/releases/latest
-1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://api.github.com/repos/${CoreBuildInfo.releaseRepo}/releases?per_page=100
+1	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	http
+1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://api.github.com/repos/$repo/releases/latest
+1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://api.github.com/repos/$repo/releases?per_page=100
+1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://github.com$apkHref
+1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://github.com/$repo/releases.atom
+1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://github.com/$repo/releases/expanded_assets/$tagName
+1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://github.com/$repo/releases/latest
 1	log	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	install cancelled by user
 1	log	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	install refused status=$status message=$message
 1	json	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	name
 1	file-path	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	owntv-update
 1	file-path	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	owntv-update.apk
 1	json	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	prerelease
+1	preference-key	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	release_cache_body_
+1	preference-key	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	release_cache_etag_
 1	preference-key	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	release_channel
 1	json	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	tag_name
 1	technical	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	truncated: got $copied of $total bytes
@@ -1093,9 +1111,9 @@
 1	log	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	update download failed: ${error.message}
 1	log	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	update installed
 2	file-path	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	updates
-2	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	v
+3	technical	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	v
 1	technical	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	wrong package ${info.packageName}
-2	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	x86_64
+3	technical	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	x86_64
 4	empty	app/src/main/java/tv/own/owntv/features/update/UpdateDialog.kt	\0
 2	technical	app/src/main/java/tv/own/owntv/features/update/UpdateDialog.kt	##
 2	technical	app/src/main/java/tv/own/owntv/features/update/UpdateDialog.kt	###
@@ -1590,3 +1608,4 @@
 1	technical	app/src/main/java/tv/own/owntv/ui/theme/Glass.kt	glassPosition
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/OwnTVColors.kt	\0
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/Theme.kt	\0
+1	regex	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	href="([^"]+/releases/download/[^"]+\\.apk)"

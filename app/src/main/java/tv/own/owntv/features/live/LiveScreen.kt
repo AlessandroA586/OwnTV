@@ -4,7 +4,9 @@ import tv.own.owntv.ui.components.onDpadLeft
 import tv.own.owntv.core.epg.displayLogoUrl
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -664,7 +666,15 @@ fun LiveScreen(
                 category = headerLabel,
                 count = count.takeUnless { selectedItem?.sealed == true },
                 showChevron = !separate && lockedKey == null,
-                modifier = Modifier.padding(start = fx(84), top = 52.mpx).width(listX - fx(84) + listWidth),
+                modifier = Modifier
+                    .padding(start = fx(84), top = 52.mpx)
+                    .width(listX - fx(84) + listWidth)
+                    .then(
+                        if (!separate && lockedKey == null) {
+                            val headerInteraction = remember { MutableInteractionSource() }
+                            Modifier.clickable(headerInteraction, null) { openCategories() }
+                        } else Modifier,
+                    ),
             )
             // Header tools + channel list: one focus group.
             Column(
@@ -896,6 +906,12 @@ fun LiveScreen(
                 previewEngine = vm.previewEngine,
                 showVideo = effectivePreview && (!previewOnOk || paneChannel != null),
                 singleSessionBlocked = previewBlockedSingleSession,
+                onVideoClick = {
+                    videoChannel?.let { ch ->
+                        vm.watchFullscreen(ch, channels.itemSnapshotList.items.filterNotNull())
+                        if (!externalPlayerOn) onFullscreen()
+                    }
+                },
                 modifier = Modifier
                     .padding(start = screenW - margin - stageW, top = 120.mpx)
                     .width(stageW),
@@ -903,6 +919,8 @@ fun LiveScreen(
         }
 
         if (categoriesOpen) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(Modifier.fillMaxSize().clickable(scrimInteraction, null) { categoriesOpen = false })
             LiveCategories(
                 entries = categoryEntries,
                 selectedIndex = selectedIndex,
@@ -1487,9 +1505,21 @@ internal fun EpgOffsetDialog(
             contentAlignment = Alignment.Center,
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 22.mpx), verticalAlignment = Alignment.CenterVertically) {
-                tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(26.mpx).graphicsLayer { rotationZ = 180f })
+                tv.own.owntv.ui.components.OwnTVIcon(
+                    tv.own.owntv.ui.components.OwnTVIcon.CHEVRON,
+                    tv.own.owntv.ui.theme.StageColors.Muted,
+                    Modifier.size(36.mpx).padding(5.mpx).graphicsLayer { rotationZ = 180f }.clickable {
+                        minutes = (minutes - 30).coerceIn(-12 * 60, 14 * 60)
+                    },
+                )
                 Text(liveEpgShiftLabel(minutes), style = tv.own.owntv.ui.theme.stageText(36, 800), color = tv.own.owntv.ui.theme.stageAccent.accent, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
-                tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.CHEVRON, tv.own.owntv.ui.theme.StageColors.Muted, Modifier.size(26.mpx))
+                tv.own.owntv.ui.components.OwnTVIcon(
+                    tv.own.owntv.ui.components.OwnTVIcon.CHEVRON,
+                    tv.own.owntv.ui.theme.StageColors.Muted,
+                    Modifier.size(36.mpx).padding(5.mpx).clickable {
+                        minutes = (minutes + 30).coerceIn(-12 * 60, 14 * 60)
+                    },
+                )
             }
         }
         Text(

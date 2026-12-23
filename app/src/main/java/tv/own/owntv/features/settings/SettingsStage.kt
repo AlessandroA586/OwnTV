@@ -703,7 +703,7 @@ fun StageSettingRow(
                     )
                 }
             }
-            if (value != null) SettingValueView(value)
+            if (value != null) SettingValueView(value, onStep)
         }
     }
 }
@@ -711,7 +711,7 @@ fun StageSettingRow(
 private val FocusedDesc: Color @Composable get() = StageColors.FxLine
 
 @Composable
-private fun SettingValueView(value: SettingValue) {
+private fun SettingValueView(value: SettingValue, onStep: ((Int) -> Unit)? = null) {
     val a = stageAccent
     val valueStyle = stageText(18, 700)
     Row(horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
@@ -727,7 +727,11 @@ private fun SettingValueView(value: SettingValue) {
                 }
                 OwnTVIcon(OwnTVIcon.CHEVRON, StageColors.Muted, Modifier.size(20.mpx))
             }
-            is SettingValue.Stepper -> StageStepper(value.text)
+            is SettingValue.Stepper -> StageStepper(
+                value.text,
+                onDecrement = onStep?.let { step -> { step(-1) } },
+                onIncrement = onStep?.let { step -> { step(1) } },
+            )
             is SettingValue.Segmented -> SegmentedDisplay(value.options, value.selected)
             is SettingValue.Saved -> {
                 Text(value.text, style = valueStyle, color = a.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)

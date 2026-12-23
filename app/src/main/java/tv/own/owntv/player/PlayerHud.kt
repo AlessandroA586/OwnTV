@@ -4,7 +4,9 @@ import tv.own.owntv.ui.theme.hudShade
 import tv.own.owntv.ui.theme.hudInk
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
@@ -616,8 +618,10 @@ fun PlayerHud(
         },
     ) {
         if (!controlsVisible && !showNextCard) {
+            val hiddenTapInteraction = remember { MutableInteractionSource() }
             Box(
                 Modifier.fillMaxSize().focusRequester(catchFocus).focusable()
+                    .clickable(hiddenTapInteraction, null) { controlsVisible = true }
                     .onKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key != Key.Back) { controlsVisible = true; true } else false },
             )
         }
@@ -667,6 +671,10 @@ fun PlayerHud(
         RecordingBadge(modifier = Modifier.align(Alignment.TopEnd))
 
         if (controlsVisible) {
+            if (error == null) {
+                val hideTapInteraction = remember { MutableInteractionSource() }
+                Box(Modifier.fillMaxSize().clickable(hideTapInteraction, null) { controlsVisible = false })
+            }
             // Scrims: a FLAT semi-transparent panel behind the controls, feathered to transparent only at
             // the inner edge. A pure gradient faded out exactly where the chips and the Now/Next text sit,
             // so those washed out on bright scenes; a hard-edged band would instead draw a visible seam

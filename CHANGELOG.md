@@ -7,6 +7,14 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.2.7 — 2026-12-15
+
+### ✨ New features
+- **👆 Navegación táctil completa en reproductor, barras de tiempo, guía EPG, popups, barra lateral, calendario deportivo y multipantalla**
+
+### 🐛 Fixes
+- **🔄 Solucionado el error HTTP 403 al buscar actualizaciones mediante caché ETag y respaldo web automático sin límites de API**
+
 ## v5.2.5-beta.3
 
 ### ✨ New features

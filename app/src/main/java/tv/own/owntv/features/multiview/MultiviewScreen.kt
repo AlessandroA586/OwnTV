@@ -5,7 +5,9 @@ import tv.own.owntv.ui.theme.hudInk
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -152,6 +154,7 @@ private fun Tile(
     // Long OK is a key-down held past the system's long-press threshold; Compose reports the repeat
     // as another KeyDown, which is what separates "give it the sound" from "open the tile menu".
     var okDownAt by remember { mutableStateOf(0L) }
+    val tileInteraction = remember { MutableInteractionSource() }
 
     Box(
         modifier
@@ -161,6 +164,18 @@ private fun Tile(
                 width = if (focused) 3.dp else 1.dp,
                 color = if (focused) tv.own.owntv.ui.theme.stageAccent.accent else tv.own.owntv.ui.theme.StageColors.Ink.copy(alpha = 0.08f),
                 shape = TileShape,
+            )
+            .combinedClickable(
+                interactionSource = tileInteraction,
+                indication = null,
+                onClick = {
+                    state.focus(index)
+                    if (tile.channel == null) onPickChannel() else state.giveSoundTo(index)
+                },
+                onLongClick = {
+                    state.focus(index)
+                    onMenu()
+                },
             )
             .focusRequester(focusRequester)
             .onFocusChanged { if (it.isFocused) state.focus(index) }

@@ -2,7 +2,9 @@ package tv.own.owntv.features.epg
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +14,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -216,7 +221,13 @@ internal fun ProgrammeDayPage(
                 .focusable(),
         ) {
             Column(Modifier.fillMaxSize().padding(start = 120.mpx, end = 120.mpx, top = 56.mpx, bottom = 40.mpx)) {
-                PageHeader(channel, day, onDays)
+                PageHeader(
+                    channel = channel,
+                    day = day,
+                    onDays = onDays,
+                    onPickDay = { day = it; onDays = false },
+                    onDismiss = onDismiss,
+                )
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 24.mpx)) {
                     when {
                         loaded == null -> tv.own.owntv.ui.components.OwnTVSpinner(sizeDp = 28, modifier = Modifier.align(Alignment.Center))
@@ -244,7 +255,17 @@ internal fun ProgrammeDayPage(
                                                 onPlayFromStart = { onDismiss(); onPlayFromStart(p) },
                                             )
                                         } else {
-                                            ProgrammeLine(p, now, highlighted = line.index == index)
+                                            ProgrammeLine(
+                                                p,
+                                                now,
+                                                highlighted = line.index == index,
+                                                onClick = {
+                                                    onDays = false
+                                                    index = line.index
+                                                    inActions = true
+                                                    action = 0
+                                                },
+                                            )
                                         }
                                     }
                                 }
@@ -259,9 +280,25 @@ internal fun ProgrammeDayPage(
 }
 
 @Composable
-private fun PageHeader(channel: ChannelEntity, day: Int, onDays: Boolean) {
+private fun PageHeader(
+    channel: ChannelEntity,
+    day: Int,
+    onDays: Boolean,
+    onPickDay: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val a = stageAccent
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
+        Box(
+            Modifier
+                .size(44.mpx)
+                .clip(CircleShape)
+                .background(Color(0xFF141D21))
+                .clickable(onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.BACK, StageColors.Text, Modifier.size(22.mpx))
+        }
         LivePlate(channel.displayLogoUrl, 84.mpx, 60.mpx)
         Column(Modifier.weight(1f)) {
             Text(
@@ -284,7 +321,11 @@ private fun PageHeader(channel: ChannelEntity, day: Int, onDays: Boolean) {
             }
             Text(
                 stringResource(res), style = stageText(16, 700), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = 18.mpx, vertical = 9.mpx),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(bg)
+                    .clickable { onPickDay(d) }
+                    .padding(horizontal = 18.mpx, vertical = 9.mpx),
             )
         }
     }
@@ -292,14 +333,16 @@ private fun PageHeader(channel: ChannelEntity, day: Int, onDays: Boolean) {
 
 /** A programme on one line: times, title, the start of its description, a LIVE mark on the one on now. */
 @Composable
-private fun ProgrammeLine(p: EpgProgrammeEntity, now: Long, highlighted: Boolean) {
+private fun ProgrammeLine(p: EpgProgrammeEntity, now: Long, highlighted: Boolean, onClick: () -> Unit) {
     val formatTime = rememberSystemTimeFormatter()
     val time = programmeTime(p, now)
     val titleColor = if (time == ProgrammeTime.PAST) StageColors.Dim else StageColors.Text
     Row(
         Modifier.fillMaxWidth().padding(vertical = 3.mpx)
-            .background(if (time == ProgrammeTime.NOW) Color(0xFF111B14) else Color.Transparent, RoundedCornerShape(16.mpx))
+            .clip(RoundedCornerShape(16.mpx))
+            .background(if (time == ProgrammeTime.NOW) Color(0xFF111B14) else Color.Transparent)
             .then(if (highlighted) Modifier.border(2.mpx, stageAccent.accent.copy(alpha = 0.5f), RoundedCornerShape(16.mpx)) else Modifier)
+            .clickable(onClick = onClick)
             .padding(horizontal = 20.mpx, vertical = 12.mpx),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.mpx),
@@ -395,14 +438,16 @@ private fun OpenProgramme(
                 )
             }
             FlowRow(Modifier.padding(top = 16.mpx), horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
-                buttons.forEachIndexed { i, (label, enabled, _) ->
+                buttons.forEachIndexed { i, (label, enabled, onAction) ->
                     val on = inActions && i == action
                     Text(
                         (if (checked[i]) "✓ " else "") + label,
                         style = stageText(16, 700), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = when { on -> a.onAccent; enabled -> StageColors.Text; else -> StageColors.Dim },
                         modifier = Modifier
-                            .background(if (on) a.accent else Color(0xFF1A2427), RoundedCornerShape(12.mpx))
+                            .clip(RoundedCornerShape(12.mpx))
+                            .background(if (on) a.accent else Color(0xFF1A2427))
+                            .then(if (enabled) Modifier.clickable(onClick = onAction) else Modifier)
                             .padding(horizontal = 18.mpx, vertical = 10.mpx),
                     )
                 }
