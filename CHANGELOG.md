@@ -7,6 +7,13 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.2.9 — 2026-12-25
+
+### ✨ New features
+- **📺 En Deportes (En vivo ahora y Empieza pronto) e Inicio, las tarjetas ahora fluyen hacia abajo en lugar de desplazarse en fila horizontal**
+- **📱 Pantalla completa inmersiva en tablets y teléfonos (oculta la barra de hora, notificaciones y navegación del sistema)**
+- **🧼 Ocultas las pistas de botones de control remoto de TV en tablets y teléfonos (se mantienen visibles en Android TV)**
+
 ## v5.2.8 — 2026-12-25
 
 ### ✨ New features

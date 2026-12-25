@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -1097,12 +1099,17 @@ private fun KeepWatchingRow(
     val h = if (big) 216 else 189
     Column(modifier) {
         HomeRowHeader(title, small = if (big) null else items.size.toString(), start = start, big = big)
-        LazyRow(
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy((if (big) 24 else 20).mpx),
-            contentPadding = PaddingValues(start = start, end = 64.mpx),
-            modifier = Modifier.focusRestorer().focusGroup(),
+            verticalArrangement = Arrangement.spacedBy(24.mpx),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = start, end = 64.mpx)
+                .focusRestorer()
+                .focusGroup(),
         ) {
-            itemsIndexed(items, key = { _, item -> item.heroKey() }) { index, item ->
+            items.forEachIndexed { index, item ->
                 val meta = metadata[item.heroKey()]
                 val still = when (item) {
                     is HeroItem.MovieHero -> homeStill(meta?.backdropUrl, item.movie.backdropUrl, item.movie.posterUrl, null)
@@ -1234,12 +1241,17 @@ private fun ContinuePosterRow(
 ) {
     Column(modifier) {
         HomeRowHeader(title, small = items.size.toString(), start = start)
-        LazyRow(
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(20.mpx),
-            contentPadding = PaddingValues(start = start, end = 64.mpx),
-            modifier = Modifier.focusRestorer().focusGroup(),
+            verticalArrangement = Arrangement.spacedBy(24.mpx),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = start, end = 64.mpx)
+                .focusRestorer()
+                .focusGroup(),
         ) {
-            itemsIndexed(items, key = { _, item -> item.stableKey }) { index, item ->
+            items.forEachIndexed { index, item ->
                 StagePoster(
                     title = item.title,
                     onClick = { onItemClick(item) },
@@ -1274,12 +1286,17 @@ private fun <T> FavoritePosterRow(
 ) {
     Column(modifier) {
         HomeRowHeader(title, small = items.size.toString(), start = start)
-        LazyRow(
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(20.mpx),
-            contentPadding = PaddingValues(start = start, end = 64.mpx),
-            modifier = Modifier.focusRestorer().focusGroup(),
+            verticalArrangement = Arrangement.spacedBy(24.mpx),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = start, end = 64.mpx)
+                .focusRestorer()
+                .focusGroup(),
         ) {
-            itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
+            items.forEachIndexed { index, item ->
                 StagePoster(
                     title = name(item),
                     onClick = { onItemClick(item) },
@@ -1317,12 +1334,17 @@ private fun TrendingPosterRow(
     Column {
         HomeRowHeader(title, small = null, start = start)
         Spacer(Modifier.height(headerGap))
-        LazyRow(
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(20.mpx),
-            contentPadding = PaddingValues(start = start, end = 64.mpx),
-            modifier = Modifier.focusRestorer().focusGroup(),
+            verticalArrangement = Arrangement.spacedBy(24.mpx),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = start, end = 64.mpx)
+                .focusRestorer()
+                .focusGroup(),
         ) {
-            itemsIndexed(items, key = { _, item -> item.stableKey }) { index, item ->
+            items.forEachIndexed { index, item ->
                 StagePoster(
                     title = when (item) {
                         is TrendingHomeItem.Movie -> item.movie.name

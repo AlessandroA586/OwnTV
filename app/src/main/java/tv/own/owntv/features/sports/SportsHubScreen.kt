@@ -5,6 +5,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -187,12 +189,17 @@ fun SportsHubScreen(
                 item(key = "live") {
                     Column {
                         RowHeader(contentStart, stringResource(R.string.sports_live_now), null, live = true)
-                        LazyRow(
-                            Modifier.focusRestorer().focusGroup(),
-                            contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx)
+                                .focusRestorer()
+                                .focusGroup(),
                             horizontalArrangement = Arrangement.spacedBy(18.mpx),
+                            verticalArrangement = Arrangement.spacedBy(18.mpx),
                         ) {
-                            itemsIndexed(live, key = { _, m -> m.key }) { i, m ->
+                            live.forEachIndexed { i, m ->
                                 MatchCard(
                                     m, featured = i == 0, config = config, now = now,
                                     reminded = false,
@@ -230,16 +237,17 @@ fun SportsHubScreen(
                     val context = LocalContext.current
                     Column {
                         RowHeader(contentStart, stringResource(R.string.sports_starting_soon), null)
-                        // A new filter starts the row at its first card, not where the old list was scrolled.
-                        val soonState = androidx.compose.foundation.lazy.rememberLazyListState()
-                        androidx.compose.runtime.LaunchedEffect(chips, leagues) { soonState.scrollToItem(0) }
-                        LazyRow(
-                            state = soonState,
-                            modifier = Modifier.focusRestorer().focusGroup(),
-                            contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx)
+                                .focusRestorer()
+                                .focusGroup(),
                             horizontalArrangement = Arrangement.spacedBy(18.mpx),
+                            verticalArrangement = Arrangement.spacedBy(18.mpx),
                         ) {
-                            items(soon, key = { it.key }) { m ->
+                            soon.forEach { m ->
                                 MatchCard(
                                     m, featured = false, config = config, now = now,
                                     reminded = SportsViewModel.reminderKey(m.startMs, MatchNotifications.pair(context, m)) in state.reminders,
