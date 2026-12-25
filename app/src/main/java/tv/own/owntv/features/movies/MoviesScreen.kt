@@ -5,7 +5,9 @@ package tv.own.owntv.features.movies
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.graphicsLayer
@@ -829,8 +831,7 @@ fun MoviesScreen(
         }
 
         if (categoriesOpen) {
-            val scrimInteraction = remember { MutableInteractionSource() }
-            Box(Modifier.fillMaxSize().clickable(scrimInteraction, null) { categoriesOpen = false })
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { categoriesOpen = false } })
             LiveCategories(
                 searchQuery = vm.categoryQuery.collectAsStateWithLifecycle().value,
                 onSearchQueryChange = vm::setCategoryQuery,

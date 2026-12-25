@@ -727,8 +727,7 @@ fun EpgScreen(
 
         // ◀ … Category ▾: Live TV's own list as the sheet, titled for the guide.
         if (sheetOpen) {
-            val scrimInteraction = remember { MutableInteractionSource() }
-            Box(Modifier.fillMaxSize().clickable(scrimInteraction, null) { sheetOpen = false })
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { sheetOpen = false } })
             val railCounts by liveVm.railCounts.collectAsStateWithLifecycle()
             val (sheetEntries, _) = liveCategoryEntries(railItems, railCounts)
             LiveCategories(

@@ -6,7 +6,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -758,6 +760,13 @@ fun LiveScreen(
                             // ◀ Categories from the search field too, as from the rows (not while typing — a search that found nothing here may be in another category).
                             .onDpadLeft({ !searchEditing && lockedKey == null }) { openCategories() },
                     )
+                    if (!separate && lockedKey == null) {
+                        tv.own.owntv.ui.stage.StageTool(
+                            text = null,
+                            icon = OwnTVIcon.LIST,
+                            onClick = { openCategories() },
+                        )
+                    }
                     tv.own.owntv.ui.stage.StageTool(
                         text = null,
                         icon = OwnTVIcon.SORT,
@@ -919,8 +928,7 @@ fun LiveScreen(
         }
 
         if (categoriesOpen) {
-            val scrimInteraction = remember { MutableInteractionSource() }
-            Box(Modifier.fillMaxSize().clickable(scrimInteraction, null) { categoriesOpen = false })
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { categoriesOpen = false } })
             LiveCategories(
                 entries = categoryEntries,
                 selectedIndex = selectedIndex,

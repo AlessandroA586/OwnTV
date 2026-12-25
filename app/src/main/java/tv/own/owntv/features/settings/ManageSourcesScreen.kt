@@ -457,7 +457,10 @@ private fun SourceRow(
         title = source.name,
         desc = line.ifBlank { typeName },
         value = status?.let { SettingValue.Action(it) },
-        onClick = { runCatching { actionsFocus.requestFocus() } },
+        onClick = {
+            onFocused()
+            runCatching { actionsFocus.requestFocus() }
+        },
         keepPanel = keepPanel,
         help = SettingHelp(
             title = source.name,

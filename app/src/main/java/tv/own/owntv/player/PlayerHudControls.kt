@@ -150,14 +150,13 @@ internal fun TransportCapsule(modifier: Modifier = Modifier, content: @Composabl
  */
 @Composable
 internal fun Dock(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val dockInteraction = remember { MutableInteractionSource() }
     // No clip: the fill and rim already take the shape, and a clip cut off the seek bar's time bubble,
-    // which floats above band A — outside the dock.
+    // which floats above band A — outside the dock. pointerInput consumes touch without stealing D-pad focus.
     Column(
         modifier
             .background(hudShade(0.55f), RoundedCornerShape(22.dp))
             .border(1.dp, hudInk.copy(alpha = 0.10f), RoundedCornerShape(22.dp))
-            .clickable(dockInteraction, null) { }
+            .pointerInput(Unit) { detectTapGestures { } }
             .padding(horizontal = 18.dp, vertical = 8.dp),
         content = content,
     )

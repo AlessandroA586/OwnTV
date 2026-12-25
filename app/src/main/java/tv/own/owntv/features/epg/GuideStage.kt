@@ -5,9 +5,9 @@ import tv.own.owntv.ui.theme.stageShadow
 import tv.own.owntv.ui.theme.LocalStagePalette
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -299,20 +299,18 @@ internal fun Modifier.guideNowLine(accent: Color): Modifier = drawBehind {
 internal fun GuideMenuHost(x: Float, top: Dp, width: Dp, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     BackHandler { onDismiss() }
     OwnTVPopup(onDismissRequest = onDismiss, stageLayout = true) {
-        val scrimInteraction = remember { MutableInteractionSource() }
-        val menuInteraction = remember { MutableInteractionSource() }
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .background(StageColors.Scrim)
-                .clickable(scrimInteraction, null) { onDismiss() }
+                .pointerInput(Unit) { detectTapGestures { onDismiss() } }
                 .longPressMenuGuard(),
         ) {
             StageMenu(
                 Modifier
                     .padding(start = (maxWidth * (x / 1920f)).coerceAtMost(maxWidth - width), top = top, bottom = 24.mpx)
                     .width(width)
-                    .clickable(menuInteraction, null) { }
+                    .pointerInput(Unit) { detectTapGestures { } }
                     .verticalScroll(rememberScrollState())
                     .trapAllFocusExit()
                     .focusGroup(),

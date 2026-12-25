@@ -7,6 +7,15 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.2.8 — 2026-12-25
+
+### ✨ New features
+- **📂 Botón táctil directo de Categorías en TV en vivo para tablets**
+- **📋 Tocar una lista IPTV en Listas de reproducción selecciona la lista y muestra sus acciones (Editar, Información, Sincronizar, Nombres, Eliminar)**
+
+### 🐛 Fixes
+- **🎮 Restaurado el foco y clic con control remoto (D-pad) en los botones del reproductor (volumen, audio, subtítulos, etc.) y popups en Android TV**
+
 ## v5.2.7 — 2026-12-15
 
 ### ✨ New features

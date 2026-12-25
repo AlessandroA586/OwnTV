@@ -6,7 +6,9 @@ import tv.own.owntv.ui.components.onDpadLeft
 import tv.own.owntv.ui.stage.backdropLeftWash
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
@@ -894,8 +896,7 @@ private fun SeriesGrid(
         }
 
         if (categoriesOpen) {
-            val scrimInteraction = remember { MutableInteractionSource() }
-            Box(Modifier.fillMaxSize().clickable(scrimInteraction, null) { categoriesOpen = false })
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { categoriesOpen = false } })
             LiveCategories(
                 searchQuery = vm.categoryQuery.collectAsStateWithLifecycle().value,
                 onSearchQueryChange = vm::setCategoryQuery,

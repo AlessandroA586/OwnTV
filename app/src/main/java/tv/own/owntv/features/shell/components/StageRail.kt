@@ -5,9 +5,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -209,31 +209,33 @@ fun StageRail(
 
     Box(modifier.fillMaxSize()) {
         if (state == RailState.OPEN && open) {
-            val scrimInteraction = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(StageColors.Scrim)
-                    .clickable(scrimInteraction, null) {
-                        if (onDismissOpen != null) {
-                            onDismissOpen()
-                        } else {
-                            scope.launch {
-                                if (enterContent?.invoke() != true) runCatching { contentFocusRequester.requestFocus() }
+                    .pointerInput(onDismissOpen) {
+                        detectTapGestures {
+                            if (onDismissOpen != null) {
+                                onDismissOpen()
+                            } else {
+                                scope.launch {
+                                    if (enterContent?.invoke() != true) runCatching { contentFocusRequester.requestFocus() }
+                                }
                             }
                         }
                     },
             )
         }
         if (state == RailState.HIDDEN) {
-            val edgeInteraction = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .align(Alignment.CenterStart)
                     .size(32.mpx, 180.mpx)
-                    .clickable(edgeInteraction, null) {
-                        onOpenFromEdge?.invoke() ?: run {
-                            scope.launch { runCatching { selectedItemFocusRequester.requestFocus() } }
+                    .pointerInput(onOpenFromEdge) {
+                        detectTapGestures {
+                            onOpenFromEdge?.invoke() ?: run {
+                                scope.launch { runCatching { selectedItemFocusRequester.requestFocus() } }
+                            }
                         }
                     },
                 contentAlignment = Alignment.CenterStart,

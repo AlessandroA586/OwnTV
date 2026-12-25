@@ -1,9 +1,9 @@
 package tv.own.owntv.ui.stage
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -78,13 +78,11 @@ fun StagePopup(
     OwnTVPopup(onDismissRequest = onDismiss, dismissOnBackPress = dismissOnBackPress, stageLayout = true) {
         val ime = LocalTvImeMetrics.current
         val density = LocalDensity.current
-        val scrimInteraction = remember { MutableInteractionSource() }
-        val panelInteraction = remember { MutableInteractionSource() }
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .background(StageColors.Scrim)
-                .clickable(scrimInteraction, null) { if (dismissOnBackPress) onDismiss() }
+                .pointerInput(dismissOnBackPress) { detectTapGestures { if (dismissOnBackPress) onDismiss() } }
                 .trapAllFocusExit()
                 .focusGroup(),
             contentAlignment = if (ime.visible) Alignment.TopCenter else Alignment.Center,
@@ -98,7 +96,7 @@ fun StagePopup(
                     .width(width.coerceAtMost(maxWidth - edge * 2))
                     .heightIn(max = room.coerceAtLeast(120.mpx))
                     .stageGlass(30.mpx, overContent = true)
-                    .clickable(panelInteraction, null) { }
+                    .pointerInput(Unit) { detectTapGestures { } }
                     .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(30.mpx),
             ) {
