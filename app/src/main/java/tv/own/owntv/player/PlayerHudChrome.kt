@@ -511,4 +511,112 @@ internal fun BottomBar(
                                     onLongClick = { onOpenDialog(HudDialog.ZOOM) },
                                 ) { player.setZoomModeByUser(ZoomMode.entries[(zoomMode.ordinal + 1) % ZoomMode.entries.size]) }
                             PlayerControl.QUALITY -> {
-                                val qualities by player.videoQualities.collectAsStateWith
+                                val qualities by player.videoQualities.collectAsStateWithLifecycle()
+                                val pick by player.videoQualityPick.collectAsStateWithLifecycle()
+                                if (qualities.isNotEmpty()) {
+                                    CtrlButton(OwnTVIcon.VIDEO, active = pick != null, label = stringResource(R.string.player_tool_quality)) { onOpenDialog(HudDialog.QUALITY) }
+                                }
+                            }
+                            PlayerControl.MINI_PLAYER -> if (onPip != null) {
+                                CtrlButton(OwnTVIcon.PIP, label = stringResource(R.string.player_tool_mini)) { onPip() }
+                            }
+                            PlayerControl.AUDIO_ONLY -> if (onAudioMode != null) {
+                                CtrlButton(OwnTVIcon.HEADPHONES, label = stringResource(R.string.player_tool_audio_only)) { onAudioMode() }
+                            }
+                            PlayerControl.MULTIVIEW -> if (onMultiview != null) {
+                                CtrlButton(OwnTVIcon.LIST_GRID, label = stringResource(R.string.multiview_button)) { onMultiview() }
+                            }
+                            PlayerControl.RECORD -> if (onRecordThis != null) {
+                                CtrlButton(
+                                    OwnTVIcon.LIVE_TV,
+                                    active = recordingThis,
+                                    activeTint = Color(0xFFEF4444),
+                                    label = stringResource(if (recordingThis) R.string.recording_stop else R.string.recording_record),
+                                ) { onRecordThis() }
+                            }
+                            PlayerControl.SLEEP_TIMER ->
+                                CtrlButton(OwnTVIcon.BEDTIME, active = sleepRunning, label = stringResource(R.string.player_sleep_timer)) { onOpenDialog(HudDialog.SLEEP_TIMER) }
+                            PlayerControl.INFO -> if (onInfo != null) {
+                                CtrlButton(OwnTVIcon.INFO, active = infoOn, label = stringResource(R.string.player_tool_info)) { onInfo() }
+                            }
+                            PlayerControl.REPORT -> if (infoOn && onReport != null) {
+                                CtrlButton(OwnTVIcon.SHARE, label = stringResource(R.string.player_tool_report)) { onReport() }
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun volumeIcon(volume: Int): OwnTVIcon = when {
+    volume == 0 -> OwnTVIcon.VOLUME_MUTE
+    volume < 50 -> OwnTVIcon.VOLUME_LOW
+    else -> OwnTVIcon.VOLUME_HIGH
+}
+
+@Composable
+private fun VodTimeline(player: PlaybackEngine, position: () -> Long, duration: Long, seekFocus: FocusRequester?) {
+    val seekStep by player.seekStepMs.collectAsStateWithLifecycle()
+    val buffered by player.bufferedMs.collectAsStateWithLifecycle()
+    val pos = position()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        TimeCap(formatTime(pos), Alignment.Start)
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.weight(1f)) {
+            SeekBar(positionMs = pos, durationMs = duration, bufferedMs = buffered, stepMs = seekStep, onSeek = { player.seekBy(it) }, focusRequester = seekFocus)
+        }
+        Spacer(Modifier.width(8.dp))
+        TimeCap(stringResource(R.string.player_time_remaining, formatTime((duration - pos).coerceAtLeast(0))), Alignment.End)
+    }
+}
+
+@Composable
+internal fun NextEpisodeCard(
+    seconds: () -> Int,
+    title: String,
+    playFocus: FocusRequester,
+    onPlayNow: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .widthIn(max = 360.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(hudShade(0.82f))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+    ) {
+        Text(
+            stringResource(R.string.player_next_episode, seconds()),
+            style = tv.own.owntv.ui.theme.stageText(25, 600),
+            color = hudAccent,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            title,
+            style = tv.own.owntv.ui.theme.stageText(25, 500),
+            color = hudInk,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            tv.own.owntv.ui.stage.StageButton(
+                stringResource(R.string.player_play_now),
+                onClick = onPlayNow,
+                modifier = Modifier.focusRequester(playFocus),
+                icon = OwnTVIcon.PLAY,
+                tinted = true,
+            )
+            tv.own.owntv.ui.stage.StageButton(
+                stringResource(R.string.common_cancel),
+                onClick = onCancel,
+                icon = OwnTVIcon.CLOSE,
+            )
+        }
+    }
+}
