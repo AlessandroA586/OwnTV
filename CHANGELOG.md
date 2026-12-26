@@ -7,6 +7,10 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.3.0 — 2026-12-25
+- Nuevo diseño del HUD del reproductor en una tarjeta flotante de 3 columnas (Live y VOD).
+- Barra superior simplificada para despejar la imagen.
+
 ## v5.2.9 — 2026-12-25
 
 ### ✨ New features
