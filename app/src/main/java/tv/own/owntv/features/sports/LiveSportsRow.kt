@@ -56,28 +56,35 @@ fun LiveSportsRow(
         BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
-                .padding(start = start, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
+                .padding(start = start, end = 48.mpx, top = 6.mpx, bottom = 6.mpx),
         ) {
             val cols = ((maxWidth + gap) / (324.mpx + gap)).toInt().coerceAtLeast(1)
-            val cellW = (maxWidth - gap * (cols - 1)) / cols
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
+            Column(
                 modifier = Modifier.fillMaxWidth().focusRestorer().focusGroup(),
-                horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) {
-                cards.forEachIndexed { i, m ->
-                    MatchCard(
-                        m, featured = false, config = config, now = now, reminded = false,
-                        onClick = { onOpenMatch(m) },
-                        onPlay = { onOpenMatch(m) },
-                        onHold = { onOpenMatch(m) },
-                        widthOverride = cellW,
-                        modifier = Modifier
-                            .then(if (i == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
-                            .tracked(track = track)
-                            .onFocusChanged { if (it.hasFocus) onFocus() },
-                    )
+                cards.chunked(cols).forEachIndexed { rowIdx, rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                    ) {
+                        rowItems.forEachIndexed { colIdx, m ->
+                            val i = rowIdx * cols + colIdx
+                            MatchCard(
+                                m, featured = false, config = config, now = now, reminded = false,
+                                onClick = { onOpenMatch(m) },
+                                onPlay = { onOpenMatch(m) },
+                                onHold = { onOpenMatch(m) },
+                                fillWidth = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .then(if (i == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
+                                    .tracked(track = track)
+                                    .onFocusChanged { if (it.hasFocus) onFocus() },
+                            )
+                        }
+                        repeat((cols - rowItems.size).coerceAtLeast(0)) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
         }

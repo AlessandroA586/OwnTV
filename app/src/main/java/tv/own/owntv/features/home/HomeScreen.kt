@@ -1103,49 +1103,55 @@ private fun KeepWatchingRow(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = start, end = 64.mpx),
+                .padding(start = start, end = 48.mpx),
         ) {
             val cols = ((maxWidth + gap) / (w.mpx + gap)).toInt().coerceAtLeast(1)
             val cardW = (maxWidth - gap * (cols - 1)) / cols
             val cardH = cardW * (h.toFloat() / w.toFloat())
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(gap),
+            Column(
                 verticalArrangement = Arrangement.spacedBy(24.mpx),
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRestorer()
                     .focusGroup(),
             ) {
-                items.forEachIndexed { index, item ->
-                    val meta = metadata[item.heroKey()]
-                    val still = when (item) {
-                        is HeroItem.MovieHero -> homeStill(meta?.backdropUrl, item.movie.backdropUrl, item.movie.posterUrl, null)
-                        is HeroItem.SeriesHero -> homeStill(meta?.backdropUrl, item.series.backdropUrl, item.series.posterUrl, null)
-                        is HeroItem.LiveHero -> homeStill(null, null, null, item.channel.logoUrl)
-                    }
-                    StageStill(
-                        title = when (item) {
-                            is HeroItem.MovieHero -> item.item.title
-                            is HeroItem.SeriesHero -> item.series.name
-                            is HeroItem.LiveHero -> item.channel.name
-                        },
-                        line = keepWatchingLine(item),
-                        onClick = { onPlay(item) },
-                        width = cardW,
-                        height = cardH,
-                        titleSize = if (big) 20 else 19,
-                        lineSize = if (big) 16 else 15,
-                        progress = item.durationMs.takeIf { it > 0 }?.let { item.positionMs.toFloat() / it },
-                        modifier = Modifier
-                            .then(if (index == 0) Modifier.focusRequester(firstFocusRequester) else Modifier)
-                            .tracked(track = track)
-                            .onFocusChanged { onCardFocusChanged(index, it.hasFocus) },
+                items.chunked(cols).forEachIndexed { rowIdx, rowItems ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        // The video sits under the still, which lifts off once frames arrive. (A TextureView
-                        // hidden at alpha 0 is never drawn, so it never gets the surface the engine needs.)
-                        if (index == previewIndex) PreviewTexture(engine, Modifier.fillMaxSize())
-                        if (index != previewIndex || engineState != HeroPreviewEngine.State.PLAYING) StillArtwork(still)
+                        rowItems.forEachIndexed { colIdx, item ->
+                            val index = rowIdx * cols + colIdx
+                            val meta = metadata[item.heroKey()]
+                            val still = when (item) {
+                                is HeroItem.MovieHero -> homeStill(meta?.backdropUrl, item.movie.backdropUrl, item.movie.posterUrl, null)
+                                is HeroItem.SeriesHero -> homeStill(meta?.backdropUrl, item.series.backdropUrl, item.series.posterUrl, null)
+                                is HeroItem.LiveHero -> homeStill(null, null, null, item.channel.logoUrl)
+                            }
+                            StageStill(
+                                title = when (item) {
+                                    is HeroItem.MovieHero -> item.item.title
+                                    is HeroItem.SeriesHero -> item.series.name
+                                    is HeroItem.LiveHero -> item.channel.name
+                                },
+                                line = keepWatchingLine(item),
+                                onClick = { onPlay(item) },
+                                width = cardW,
+                                height = cardH,
+                                titleSize = if (big) 20 else 19,
+                                lineSize = if (big) 16 else 15,
+                                progress = item.durationMs.takeIf { it > 0 }?.let { item.positionMs.toFloat() / it },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .then(if (index == 0) Modifier.focusRequester(firstFocusRequester) else Modifier)
+                                    .tracked(track = track)
+                                    .onFocusChanged { onCardFocusChanged(index, it.hasFocus) },
+                            ) {
+                                if (index == previewIndex) PreviewTexture(engine, Modifier.fillMaxSize())
+                                if (index != previewIndex || engineState != HeroPreviewEngine.State.PLAYING) StillArtwork(still)
+                            }
+                        }
+                        repeat((cols - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -1254,32 +1260,40 @@ private fun ContinuePosterRow(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = start, end = 64.mpx),
+                .padding(start = start, end = 48.mpx),
         ) {
             val cols = ((maxWidth + gap) / (196.mpx + gap)).toInt().coerceAtLeast(1)
             val cardW = (maxWidth - gap * (cols - 1)) / cols
             val cardH = cardW * (294f / 196f)
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(gap),
+            Column(
                 verticalArrangement = Arrangement.spacedBy(24.mpx),
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRestorer()
                     .focusGroup(),
             ) {
-                items.forEachIndexed { index, item ->
-                    StagePoster(
-                        title = item.title,
-                        onClick = { onItemClick(item) },
-                        width = cardW,
-                        height = cardH,
-                        modifier = Modifier
-                            .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
-                            .tracked(track = track)
-                            .onFocusChanged { if (it.hasFocus) onFocus() },
+                items.chunked(cols).forEachIndexed { rowIdx, rowItems ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        AsyncImage(model = item.posterUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        rowItems.forEachIndexed { colIdx, item ->
+                            val index = rowIdx * cols + colIdx
+                            StagePoster(
+                                title = item.title,
+                                onClick = { onItemClick(item) },
+                                width = cardW,
+                                height = cardH,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
+                                    .tracked(track = track)
+                                    .onFocusChanged { if (it.hasFocus) onFocus() },
+                            ) {
+                                AsyncImage(model = item.posterUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            }
+                        }
+                        repeat((cols - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -1308,32 +1322,40 @@ private fun <T> FavoritePosterRow(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = start, end = 64.mpx),
+                .padding(start = start, end = 48.mpx),
         ) {
             val cols = ((maxWidth + gap) / (196.mpx + gap)).toInt().coerceAtLeast(1)
             val cardW = (maxWidth - gap * (cols - 1)) / cols
             val cardH = cardW * (294f / 196f)
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(gap),
+            Column(
                 verticalArrangement = Arrangement.spacedBy(24.mpx),
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRestorer()
                     .focusGroup(),
             ) {
-                items.forEachIndexed { index, item ->
-                    StagePoster(
-                        title = name(item),
-                        onClick = { onItemClick(item) },
-                        width = cardW,
-                        height = cardH,
-                        modifier = Modifier
-                            .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
-                            .tracked(track = track)
-                            .onFocusChanged { if (it.hasFocus) onFocus() },
+                items.chunked(cols).forEachIndexed { rowIdx, rowItems ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        AsyncImage(model = poster(item), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        rowItems.forEachIndexed { colIdx, item ->
+                            val index = rowIdx * cols + colIdx
+                            StagePoster(
+                                title = name(item),
+                                onClick = { onItemClick(item) },
+                                width = cardW,
+                                height = cardH,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
+                                    .tracked(track = track)
+                                    .onFocusChanged { if (it.hasFocus) onFocus() },
+                            ) {
+                                AsyncImage(model = poster(item), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            }
+                        }
+                        repeat((cols - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -1365,49 +1387,57 @@ private fun TrendingPosterRow(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = start, end = 64.mpx),
+                .padding(start = start, end = 48.mpx),
         ) {
             val cols = ((maxWidth + gap) / (196.mpx + gap)).toInt().coerceAtLeast(1)
             val cardW = (maxWidth - gap * (cols - 1)) / cols
             val cardH = cardW * (294f / 196f)
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(gap),
+            Column(
                 verticalArrangement = Arrangement.spacedBy(24.mpx),
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRestorer()
                     .focusGroup(),
             ) {
-                items.forEachIndexed { index, item ->
-                    StagePoster(
-                        title = when (item) {
-                            is TrendingHomeItem.Movie -> item.movie.name
-                            is TrendingHomeItem.Series -> item.series.name
-                        },
-                        onClick = { onItemClick(item) },
-                        width = cardW,
-                        height = cardH,
-                        rating = item.snapshot.rating?.let(::ratingText),
-                        modifier = Modifier
-                            .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
-                            .tracked(track = track)
-                            .onFocusChanged {
-                                if (it.hasFocus) {
-                                    onItemFocused(index)
-                                    onFocus()
-                                }
-                            },
+                items.chunked(cols).forEachIndexed { rowIdx, rowItems ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        AsyncImage(
-                            model = when (item) {
-                                is TrendingHomeItem.Movie -> item.movie.posterUrl
-                                is TrendingHomeItem.Series -> item.series.posterUrl
-                            },
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                        rowItems.forEachIndexed { colIdx, item ->
+                            val index = rowIdx * cols + colIdx
+                            StagePoster(
+                                title = when (item) {
+                                    is TrendingHomeItem.Movie -> item.movie.name
+                                    is TrendingHomeItem.Series -> item.series.name
+                                },
+                                onClick = { onItemClick(item) },
+                                width = cardW,
+                                height = cardH,
+                                rating = item.snapshot.rating?.let(::ratingText),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
+                                    .tracked(track = track)
+                                    .onFocusChanged {
+                                        if (it.hasFocus) {
+                                            onItemFocused(index)
+                                            onFocus()
+                                        }
+                                    },
+                            ) {
+                                AsyncImage(
+                                    model = when (item) {
+                                        is TrendingHomeItem.Movie -> item.movie.posterUrl
+                                        is TrendingHomeItem.Series -> item.series.posterUrl
+                                    },
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
+                        repeat((cols - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
