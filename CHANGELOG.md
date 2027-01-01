@@ -7,6 +7,11 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.3.1 — 2027-01-01
+
+### 🐛 Fixes
+- **📐 Corregido el espacio vacío a la derecha en Inicio (*Seguir viendo* y *Deportes*) y Deportes (*En vivo ahora* y *Empieza pronto*) reemplazando `FlowRow` por filas adaptativas exactas (`Row` + `weight(1f)`)**
+
 ## v5.3.0 — 2027-01-01
 
 ### ✨ New features
