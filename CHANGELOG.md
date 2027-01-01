@@ -7,6 +7,12 @@
 > Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
 > what, why, files and verification — belongs in the commit message, never here.
 
+## v5.3.0 — 2027-01-01
+
+### ✨ New features
+- **📐 Cuadrículas adaptativas al ancho de pantalla en Deportes (*En vivo ahora* y *Empieza pronto*) e Inicio (*Seguir viendo*, pósters, favoritos y tendencias) sin espacios vacíos a la derecha**
+- **🏆 La sección Deportes dentro de Inicio ahora también fluye hacia abajo ocupando todo el ancho disponible**
+
 ## v5.2.9 — 2026-12-25
 
 ### ✨ New features

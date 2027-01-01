@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -189,23 +190,31 @@ fun SportsHubScreen(
                 item(key = "live") {
                     Column {
                         RowHeader(contentStart, stringResource(R.string.sports_live_now), null, live = true)
-                        @OptIn(ExperimentalLayoutApi::class)
-                        FlowRow(
+                        val gap = 18.mpx
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx)
-                                .focusRestorer()
-                                .focusGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(18.mpx),
-                            verticalArrangement = Arrangement.spacedBy(18.mpx),
+                                .padding(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
                         ) {
-                            live.forEachIndexed { i, m ->
-                                MatchCard(
-                                    m, featured = i == 0, config = config, now = now,
-                                    reminded = false,
-                                    onClick = { onOpenMatch(m) }, onPlay = { onOpenMatch(m) }, onHold = { menuFor = m },
-                                    modifier = (if (i == 0) Modifier.focusRequester(featuredFocus) else Modifier).focusRequester(focusOf(m.key)),
-                                )
+                            val cols = ((maxWidth + gap) / (324.mpx + gap)).toInt().coerceAtLeast(1)
+                            val cellW = (maxWidth - gap * (cols - 1)) / cols
+                            @OptIn(ExperimentalLayoutApi::class)
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth().focusRestorer().focusGroup(),
+                                horizontalArrangement = Arrangement.spacedBy(gap),
+                                verticalArrangement = Arrangement.spacedBy(gap),
+                            ) {
+                                live.forEachIndexed { i, m ->
+                                    val isFeatured = i == 0 && cols >= 2
+                                    val cardW = if (isFeatured) cellW * 2 + gap else cellW
+                                    MatchCard(
+                                        m, featured = isFeatured, config = config, now = now,
+                                        reminded = false,
+                                        onClick = { onOpenMatch(m) }, onPlay = { onOpenMatch(m) }, onHold = { menuFor = m },
+                                        widthOverride = cardW,
+                                        modifier = (if (i == 0) Modifier.focusRequester(featuredFocus) else Modifier).focusRequester(focusOf(m.key)),
+                                    )
+                                }
                             }
                         }
                     }
@@ -237,23 +246,29 @@ fun SportsHubScreen(
                     val context = LocalContext.current
                     Column {
                         RowHeader(contentStart, stringResource(R.string.sports_starting_soon), null)
-                        @OptIn(ExperimentalLayoutApi::class)
-                        FlowRow(
+                        val gap = 18.mpx
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx)
-                                .focusRestorer()
-                                .focusGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(18.mpx),
-                            verticalArrangement = Arrangement.spacedBy(18.mpx),
+                                .padding(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
                         ) {
-                            soon.forEach { m ->
-                                MatchCard(
-                                    m, featured = false, config = config, now = now,
-                                    reminded = SportsViewModel.reminderKey(m.startMs, MatchNotifications.pair(context, m)) in state.reminders,
-                                    onClick = { onOpenMatch(m) }, onPlay = { onOpenMatch(m) }, onHold = { menuFor = m },
-                                    modifier = Modifier.focusRequester(focusOf(m.key)),
-                                )
+                            val cols = ((maxWidth + gap) / (324.mpx + gap)).toInt().coerceAtLeast(1)
+                            val cellW = (maxWidth - gap * (cols - 1)) / cols
+                            @OptIn(ExperimentalLayoutApi::class)
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth().focusRestorer().focusGroup(),
+                                horizontalArrangement = Arrangement.spacedBy(gap),
+                                verticalArrangement = Arrangement.spacedBy(gap),
+                            ) {
+                                soon.forEach { m ->
+                                    MatchCard(
+                                        m, featured = false, config = config, now = now,
+                                        reminded = SportsViewModel.reminderKey(m.startMs, MatchNotifications.pair(context, m)) in state.reminders,
+                                        onClick = { onOpenMatch(m) }, onPlay = { onOpenMatch(m) }, onHold = { menuFor = m },
+                                        widthOverride = cellW,
+                                        modifier = Modifier.focusRequester(focusOf(m.key)),
+                                    )
+                                }
                             }
                         }
                     }
@@ -529,6 +544,7 @@ internal fun MatchCard(
     onPlay: () -> Unit,
     onHold: () -> Unit,
     modifier: Modifier = Modifier,
+    widthOverride: androidx.compose.ui.unit.Dp? = null,
 ) {
     val r = 20.mpx
     val locale = LocalConfiguration.current.locales[0]
@@ -539,7 +555,7 @@ internal fun MatchCard(
         focusStyle = StageFocus.FX,
         contentAlignment = Alignment.TopStart,
         modifier = modifier
-            .width((if (featured) 648 else 324).mpx)
+            .width(widthOverride ?: (if (featured) 648 else 324).mpx)
             .height(if (featured) 216.mpx else 204.mpx)
             .onPreviewKeyEvent { e ->
                 val playKey = e.key == Key.MediaPlay || e.key == Key.MediaPlayPause || e.key == Key.MediaFastForward

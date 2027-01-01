@@ -2,12 +2,13 @@ package tv.own.owntv.features.sports
 
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ fun LiveSportsRow(
     modifier: Modifier = Modifier,
 ) {
     val now = System.currentTimeMillis()
+    val gap = 18.mpx
     Column(modifier) {
         Row(
             Modifier.padding(start = start, bottom = 10.mpx),
@@ -51,22 +53,32 @@ fun LiveSportsRow(
         ) {
             Text(stringResource(R.string.sports_title), style = stageText(26, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        LazyRow(
-            Modifier.focusRestorer().focusGroup(),
-            contentPadding = PaddingValues(start = start, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
-            horizontalArrangement = Arrangement.spacedBy(18.mpx),
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = start, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
         ) {
-            itemsIndexed(cards, key = { _, m -> m.key }) { i, m ->
-                MatchCard(
-                    m, featured = false, config = config, now = now, reminded = false,
-                    onClick = { onOpenMatch(m) },
-                    onPlay = { onOpenMatch(m) },
-                    onHold = { onOpenMatch(m) },
-                    modifier = Modifier
-                        .then(if (i == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
-                        .tracked(track = track)
-                        .onFocusChanged { if (it.hasFocus) onFocus() },
-                )
+            val cols = ((maxWidth + gap) / (324.mpx + gap)).toInt().coerceAtLeast(1)
+            val cellW = (maxWidth - gap * (cols - 1)) / cols
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().focusRestorer().focusGroup(),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                cards.forEachIndexed { i, m ->
+                    MatchCard(
+                        m, featured = false, config = config, now = now, reminded = false,
+                        onClick = { onOpenMatch(m) },
+                        onPlay = { onOpenMatch(m) },
+                        onHold = { onOpenMatch(m) },
+                        widthOverride = cellW,
+                        modifier = Modifier
+                            .then(if (i == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
+                            .tracked(track = track)
+                            .onFocusChanged { if (it.hasFocus) onFocus() },
+                    )
+                }
             }
         }
     }
