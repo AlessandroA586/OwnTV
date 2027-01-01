@@ -1086,6 +1086,7 @@
 1	json	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	body
 1	json	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	browser_download_url
 1	log	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	could not delete downloaded update APK
+1	regex	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	href="([^"]+/releases/download/[^"]+\\.apk)"
 1	protocol	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	http
 1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://api.github.com/repos/$repo/releases/latest
 1	url	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	https://api.github.com/repos/$repo/releases?per_page=100
@@ -1145,7 +1146,7 @@
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	/ $it
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	?
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	position: $reportPosition${reportDuration?.let { " / $it" }.orEmpty()}
-3	empty	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	\0
+1	empty	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	\0
 2	technical	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	?
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	tuneCaret
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	tuneCaretAlpha
@@ -1608,4 +1609,3 @@
 1	technical	app/src/main/java/tv/own/owntv/ui/theme/Glass.kt	glassPosition
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/OwnTVColors.kt	\0
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/Theme.kt	\0
-1	regex	app/src/main/java/tv/own/owntv/features/update/AppUpdateManager.kt	href="([^"]+/releases/download/[^"]+\\.apk)"

@@ -10,6 +10,7 @@
 ## v5.3.0 — 2027-01-01
 
 ### ✨ New features
+- **🎬 Nuevo overlay unificado del reproductor en barra inferior de dos columnas (logo, canal, número, estado EN VIVO, programa/película actual, chips técnicos, reloj, barra de progreso y siguiente programa/episodio)**
 - **📐 Cuadrículas adaptativas al ancho de pantalla en Deportes (*En vivo ahora* y *Empieza pronto*) e Inicio (*Seguir viendo*, pósters, favoritos y tendencias) sin espacios vacíos a la derecha**
 - **🏆 La sección Deportes dentro de Inicio ahora también fluye hacia abajo ocupando todo el ancho disponible**
 

@@ -1833,6 +1833,8 @@ fun OwnTVShell(
                     zapChannel = if (isLiveChannel) {
                         previewChannel?.let { tv.own.owntv.player.DirectTuneChannelInfo(it.number, it.name, it.logoUrl) }
                     } else null,
+                    liveEpgFlow = if (isLiveChannel) liveVm.nowNext else null,
+                    archiveEpgFlow = if (isLiveChannel) liveVm.archiveNowNext else null,
                     // Guide card for the playing channel (nowNext follows previewChannel = what's playing).
                     liveEpgCard = if (isLiveChannel) {
                         {
